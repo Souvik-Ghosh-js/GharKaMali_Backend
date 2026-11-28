@@ -40,11 +40,20 @@ jobs:
             pm2 save
 
             echo "🩺 Health check..."
-            sleep 5
-            if curl -fsS http://localhost:3000/api-docs > /dev/null; then
-              echo "✅ App responding on :3000"
-            else
-              echo "❌ App not responding — check 'pm2 logs gharkamali-backend'"
+            # The app opens :3000 only AFTER sequelize sync + ensureSchema
+            # migrations finish, which can take well over 5s — so poll for up
+            # to 2 minutes instead of a single early check.
+            ok=""
+            for i in $(seq 1 24); do
+              if curl -fsS http://localhost:3000/api-docs > /dev/null 2>&1; then
+                ok=1
+                echo "✅ App responding on :3000 (after ~$((i * 5))s)"
+                break
+              fi
+              sleep 5
+            done
+            if [ -z "$ok" ]; then
+              echo "❌ App not responding after 2 minutes — check 'pm2 logs gharkamali-backend'"
               pm2 logs gharkamali-backend --lines 30 --nostream
               exit 1
             fi
