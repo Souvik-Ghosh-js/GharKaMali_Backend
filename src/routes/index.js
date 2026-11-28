@@ -1442,7 +1442,7 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     const { Lead } = require('../models');
     const lead = await Lead.findByPk(req.params.id);
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    const { status, notes, follow_up_on } = req.body || {};
+    const { status, notes, follow_up_on, follow_up_time } = req.body || {};
     const patch = {};
     if (status !== undefined) {
       const allowed = ['new', 'contacted', 'follow_up', 'booked', 'not_interested', 'invalid'];
@@ -1454,6 +1454,10 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     if (notes !== undefined) patch.notes = String(notes).slice(0, 5000) || null;
     if (follow_up_on !== undefined) {
       patch.follow_up_on = follow_up_on && /^\d{4}-\d{2}-\d{2}$/.test(String(follow_up_on)) ? follow_up_on : null;
+    }
+    if (follow_up_time !== undefined) {
+      const m = String(follow_up_time || '').match(/^(\d{1,2}):(\d{2})/);
+      patch.follow_up_time = m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}:00` : null;
     }
     await lead.update(patch);
     res.json({ success: true, data: lead });

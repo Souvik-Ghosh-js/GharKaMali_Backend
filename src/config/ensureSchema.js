@@ -104,6 +104,8 @@ const STATEMENTS = [
   // MODIFY is idempotent — re-running it with the same enum is a no-op.
   "ALTER TABLE users MODIFY COLUMN role ENUM('admin','supervisor','gardener','customer','accounts','sales','business') DEFAULT 'customer'",
   'ALTER TABLE users ADD COLUMN permissions JSON NULL',
+  // Leads: optional follow-up time ("call me tomorrow at 5 pm")
+  'ALTER TABLE leads ADD COLUMN follow_up_time TIME NULL',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);

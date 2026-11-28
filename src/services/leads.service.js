@@ -258,8 +258,16 @@ function seedStatus(raw) {
 }
 
 function seedFollowUp(raw) {
-  const d = parseSheetDate(rawField(raw, /next ?follow ?-? ?up/i));
-  return d ? d.toISOString().slice(0, 10) : null;
+  const s = rawField(raw, /next ?follow ?-? ?up/i);
+  const d = parseSheetDate(s);
+  if (!d) return { date: null, time: null };
+  // Only keep a time when the sheet actually wrote one ("22/11/2026 17:00");
+  // parseSheetDate fills 12:00 for date-only strings, which is not a real time.
+  const t = s.match(/(\d{1,2}):(\d{2})/);
+  return {
+    date: d.toISOString().slice(0, 10),
+    time: t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}:00` : null,
+  };
 }
 
 // ── Sync ─────────────────────────────────────────────────────────────────────
@@ -328,10 +336,12 @@ async function syncLeads({ force = false } = {}) {
         });
         if (changed) { await existing.update(sheetFields); updated++; }
       } else {
+        const fu = seedFollowUp(raw);
         await Lead.create({
           sheet_key: key,
           status: seedStatus(raw),
-          follow_up_on: seedFollowUp(raw),
+          follow_up_on: fu.date,
+          follow_up_time: fu.time,
           ...sheetFields,
         });
         added++;

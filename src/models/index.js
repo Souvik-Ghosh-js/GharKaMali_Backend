@@ -896,6 +896,7 @@ const Lead = sequelize.define('Lead', {
   status: { type: DataTypes.ENUM('new', 'contacted', 'follow_up', 'booked', 'not_interested', 'invalid'), defaultValue: 'new' },
   notes: { type: DataTypes.TEXT },
   follow_up_on: { type: DataTypes.DATEONLY },
+  follow_up_time: { type: DataTypes.TIME },   // optional "17:00" — customer asked for a specific hour
   status_updated_at: { type: DataTypes.DATE },
   status_updated_by: { type: DataTypes.INTEGER },
 }, {
