@@ -1466,6 +1466,21 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     res.json({ success: true, data: lead });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+// One-time browser tool: clear wrongly-stamped "handled by" names
+// (names stamped by mere status clicks before saving became the only trigger).
+// Optional &name=... clears only that person's stamps.
+router.get('/admin/maintenance/clear-lead-handlers', async (req, res) => {
+  if (req.query.key !== 'gharkamali') return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const { Lead } = require('../models');
+    const { Op } = require('sequelize');
+    const where = req.query.name
+      ? { status_updated_by_name: String(req.query.name) }
+      : { status_updated_by_name: { [Op.ne]: null } };
+    const [count] = await Lead.update({ status_updated_by_name: null, status_updated_by: null, status_updated_at: null }, { where });
+    res.json({ success: true, cleared: count });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
 router.put('/admin/leads/config', authenticate, authorize('admin'), async (req, res) => {
   try {
     const saved = await leadsService.saveConfig(req.body || {});
