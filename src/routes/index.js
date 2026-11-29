@@ -1448,8 +1448,6 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
       const allowed = ['new', 'contacted', 'follow_up', 'booked', 'not_interested', 'invalid'];
       if (!allowed.includes(status)) return res.status(400).json({ success: false, message: `status must be one of ${allowed.join(', ')}` });
       patch.status = status;
-      patch.status_updated_at = new Date();
-      patch.status_updated_by = req.user.id;
     }
     if (notes !== undefined) patch.notes = String(notes).slice(0, 5000) || null;
     if (follow_up_on !== undefined) {
@@ -1458,6 +1456,11 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     if (follow_up_time !== undefined) {
       const m = String(follow_up_time || '').match(/^(\d{1,2}):(\d{2})/);
       patch.follow_up_time = m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}:00` : null;
+    }
+    if (Object.keys(patch).length) {
+      patch.status_updated_at = new Date();
+      patch.status_updated_by = req.user.id;
+      patch.status_updated_by_name = req.user.name || req.user.phone || null;
     }
     await lead.update(patch);
     res.json({ success: true, data: lead });

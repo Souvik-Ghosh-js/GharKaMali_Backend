@@ -899,6 +899,7 @@ const Lead = sequelize.define('Lead', {
   follow_up_time: { type: DataTypes.TIME },   // optional "17:00" — customer asked for a specific hour
   status_updated_at: { type: DataTypes.DATE },
   status_updated_by: { type: DataTypes.INTEGER },
+  status_updated_by_name: { type: DataTypes.STRING(100) }, // panel user who last acted on this lead
 }, {
   tableName: 'leads',
   underscored: true,

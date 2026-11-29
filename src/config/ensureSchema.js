@@ -106,6 +106,8 @@ const STATEMENTS = [
   'ALTER TABLE users ADD COLUMN permissions JSON NULL',
   // Leads: optional follow-up time ("call me tomorrow at 5 pm")
   'ALTER TABLE leads ADD COLUMN follow_up_time TIME NULL',
+  // Leads: name of the panel user who last acted on the lead (shown in the panel)
+  'ALTER TABLE leads ADD COLUMN status_updated_by_name VARCHAR(100) NULL',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);
