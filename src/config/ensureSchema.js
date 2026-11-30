@@ -108,6 +108,8 @@ const STATEMENTS = [
   'ALTER TABLE leads ADD COLUMN follow_up_time TIME NULL',
   // Leads: name of the panel user who last acted on the lead (shown in the panel)
   'ALTER TABLE leads ADD COLUMN status_updated_by_name VARCHAR(100) NULL',
+  // Leads: 'completed' status for leads whose service has been delivered
+  "ALTER TABLE leads MODIFY COLUMN status ENUM('new','contacted','follow_up','booked','completed','not_interested','invalid') DEFAULT 'new'",
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);

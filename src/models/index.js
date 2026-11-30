@@ -893,7 +893,7 @@ const Lead = sequelize.define('Lead', {
   source: { type: DataTypes.STRING(120) },      // campaign / platform
   sheet_date: { type: DataTypes.DATE },         // when the lead came in (from the sheet)
   raw: { type: DataTypes.TEXT('long') },        // the full sheet row, header → value
-  status: { type: DataTypes.ENUM('new', 'contacted', 'follow_up', 'booked', 'not_interested', 'invalid'), defaultValue: 'new' },
+  status: { type: DataTypes.ENUM('new', 'contacted', 'follow_up', 'booked', 'completed', 'not_interested', 'invalid'), defaultValue: 'new' },
   notes: { type: DataTypes.TEXT },
   follow_up_on: { type: DataTypes.DATEONLY },
   follow_up_time: { type: DataTypes.TIME },   // optional "17:00" — customer asked for a specific hour

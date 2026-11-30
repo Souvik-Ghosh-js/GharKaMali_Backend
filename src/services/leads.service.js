@@ -249,6 +249,7 @@ function rawField(raw, re) {
 
 function seedStatus(raw) {
   const txt = `${rawField(raw, /^status/i)} ${rawField(raw, /^disposition/i)}`.toLowerCase();
+  if (/complete|service ?done|delivered/.test(txt)) return 'completed';
   if (/book|converted|won/.test(txt)) return 'booked';
   if (/not ?interest|lost|dead|dnd/.test(txt)) return 'not_interested';
   if (/invalid|wrong ?number|junk|spam|^test/.test(txt)) return 'invalid';
