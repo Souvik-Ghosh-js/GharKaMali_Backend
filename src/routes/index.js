@@ -1445,7 +1445,7 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     const { status, notes, follow_up_on, follow_up_time } = req.body || {};
     const patch = {};
     if (status !== undefined) {
-      const allowed = ['new', 'contacted', 'follow_up', 'booked', 'completed', 'not_interested', 'invalid'];
+      const allowed = ['new', 'contacted', 'not_connected', 'follow_up', 'booked', 'completed', 'not_interested', 'invalid'];
       if (!allowed.includes(status)) return res.status(400).json({ success: false, message: `status must be one of ${allowed.join(', ')}` });
       patch.status = status;
     }

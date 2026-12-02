@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lead sheet sync — pulls the marketing lead sheet (a Google Sheet) into the
 // `leads` table so the admin panel can track and manage every lead (contacted,
-// follow-up, booked …) without anyone editing the sheet itself.
+// not connected, follow-up, booked …) without anyone editing the sheet itself.
 //
 // How it works:
 //   • The sheet must be link-viewable (Share → Anyone with the link → Viewer).
@@ -250,10 +250,11 @@ function rawField(raw, re) {
 function seedStatus(raw) {
   const txt = `${rawField(raw, /^status/i)} ${rawField(raw, /^disposition/i)}`.toLowerCase();
   if (/complete|service ?done|delivered/.test(txt)) return 'completed';
-  if (/book|converted|won/.test(txt)) return 'booked';
+  if (/book|converted|\bwon\b(?!')/.test(txt)) return 'booked'; // "won" but not "won't pick up"
   if (/not ?interest|lost|dead|dnd/.test(txt)) return 'not_interested';
   if (/invalid|wrong ?number|junk|spam|^test/.test(txt)) return 'invalid';
   if (/callback|follow/.test(txt)) return 'follow_up';
+  if (/not ?connect|could ?n.?t ?connect|no ?answer|not ?answer|not ?reachable|unreachable|switch(ed)? ?off|\brnr\b|ringing|n.?t ?pick|no ?response|not ?respond|busy/.test(txt)) return 'not_connected';
   if (/^y(es)?$/i.test(rawField(raw, /contacted/i)) || /contacted|responded|spoke/.test(txt)) return 'contacted';
   return 'new';
 }
