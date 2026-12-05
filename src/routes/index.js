@@ -1489,6 +1489,105 @@ router.put('/admin/leads/config', authenticate, authorize('admin'), async (req, 
   } catch (err) { res.status(err.httpStatus || 500).json({ success: false, message: err.message }); }
 });
 
+// ── MANUAL MONTHLY PLANS (offline customers, ex-Excel sheet) ────────────────
+const PLAN_FIELDS = ['customer_name', 'phone', 'address', 'city', 'plan_label', 'visits_per_month', 'price',
+  'payment_note', 'gardener_name', 'compost', 'compost_note', 'preferred_day', 'plan_start',
+  'next_visit_on', 'next_visit_note', 'renew_on', 'status', 'remark', 'feedback'];
+const pickPlanFields = (body) => {
+  const out = {};
+  for (const f of PLAN_FIELDS) if (body[f] !== undefined) out[f] = body[f] === '' ? null : body[f];
+  if (out.status && !['active', 'inactive'].includes(out.status)) delete out.status;
+  return out;
+};
+router.get('/admin/manual-plans', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    const { ManualPlan, ManualPlanVisit } = require('../models');
+    const plans = await ManualPlan.findAll({
+      include: [{ model: ManualPlanVisit, as: 'visits', attributes: ['id', 'visited_on', 'note'] }],
+      order: [['customer_name', 'ASC'], [{ model: ManualPlanVisit, as: 'visits' }, 'visited_on', 'ASC']],
+    });
+    res.json({ success: true, data: plans });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/manual-plans', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    const { ManualPlan } = require('../models');
+    const fields = pickPlanFields(req.body || {});
+    if (!fields.customer_name || !String(fields.customer_name).trim()) {
+      return res.status(400).json({ success: false, message: 'customer_name is required' });
+    }
+    const plan = await ManualPlan.create(fields);
+    res.json({ success: true, data: plan });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.patch('/admin/manual-plans/:id', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    const { ManualPlan } = require('../models');
+    const plan = await ManualPlan.findByPk(req.params.id);
+    if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
+    await plan.update(pickPlanFields(req.body || {}));
+    res.json({ success: true, data: plan });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.delete('/admin/manual-plans/:id', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { ManualPlan, ManualPlanVisit } = require('../models');
+    const plan = await ManualPlan.findByPk(req.params.id);
+    if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
+    await ManualPlanVisit.destroy({ where: { plan_id: plan.id } });
+    await plan.destroy();
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/manual-plans/:id/visits', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    const { ManualPlan, ManualPlanVisit } = require('../models');
+    const plan = await ManualPlan.findByPk(req.params.id);
+    if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
+    const { visited_on, note } = req.body || {};
+    if (!visited_on || !/^\d{4}-\d{2}-\d{2}$/.test(String(visited_on))) {
+      return res.status(400).json({ success: false, message: 'visited_on must be YYYY-MM-DD' });
+    }
+    const visit = await ManualPlanVisit.create({ plan_id: plan.id, visited_on, note: note ? String(note).slice(0, 200) : null });
+    res.json({ success: true, data: visit });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.delete('/admin/manual-plans/:id/visits/:visitId', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    const { ManualPlanVisit } = require('../models');
+    const n = await ManualPlanVisit.destroy({ where: { id: req.params.visitId, plan_id: req.params.id } });
+    if (!n) return res.status(404).json({ success: false, message: 'Visit not found' });
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+// One-time browser/CLI tool: bulk-import plans parsed from the Excel sheet.
+// Body: { plans: [{ ...PLAN_FIELDS, visits: ['YYYY-MM-DD', ...] }] }, &replace=1 wipes first.
+router.post('/admin/maintenance/import-manual-plans', async (req, res) => {
+  if (req.query.key !== 'gharkamali') return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const { ManualPlan, ManualPlanVisit } = require('../models');
+    if (req.query.replace === '1') {
+      await ManualPlanVisit.destroy({ where: {}, truncate: true });
+      await ManualPlan.destroy({ where: {} });
+    }
+    const plans = (req.body && req.body.plans) || [];
+    let created = 0, visitsCreated = 0;
+    for (const p of plans) {
+      const fields = pickPlanFields(p);
+      if (!fields.customer_name) continue;
+      const plan = await ManualPlan.create(fields);
+      created += 1;
+      for (const v of p.visits || []) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) {
+          await ManualPlanVisit.create({ plan_id: plan.id, visited_on: v });
+          visitsCreated += 1;
+        }
+      }
+    }
+    res.json({ success: true, created, visits: visitsCreated });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 router.get('/admin/addons', authenticate, authorize('admin'), async (req, res) => {
   try {
     const { AddOnService } = require('../models');

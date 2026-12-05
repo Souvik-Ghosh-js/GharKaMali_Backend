@@ -906,6 +906,50 @@ const Lead = sequelize.define('Lead', {
   indexes: [{ fields: ['status'] }, { fields: ['sheet_date'] }],
 });
 
+// ─── MANUAL MONTHLY PLANS (offline customers managed by ops, ex-Excel) ───────
+// Offline/WhatsApp monthly-plan customers that never went through the app's
+// subscription checkout. Ops records visits, next-visit and renewal dates here.
+const ManualPlan = sequelize.define('ManualPlan', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  customer_name: { type: DataTypes.STRING(150), allowNull: false },
+  phone: { type: DataTypes.STRING(20) },
+  address: { type: DataTypes.STRING(500) },
+  city: { type: DataTypes.STRING(80) },
+  plan_label: { type: DataTypes.STRING(40) },        // raw plan size, e.g. "4+1"
+  visits_per_month: { type: DataTypes.INTEGER },     // numeric part used for progress math
+  price: { type: DataTypes.DECIMAL(10, 2) },         // monthly price
+  payment_note: { type: DataTypes.STRING(200) },     // "full payment", "every visit 1000", …
+  gardener_name: { type: DataTypes.STRING(100) },
+  compost: { type: DataTypes.STRING(200) },          // what was given, e.g. "10KG"
+  compost_note: { type: DataTypes.STRING(200) },     // used/when/status
+  preferred_day: { type: DataTypes.STRING(40) },     // e.g. "Wednesday"
+  plan_start: { type: DataTypes.DATEONLY },
+  next_visit_on: { type: DataTypes.DATEONLY },
+  next_visit_note: { type: DataTypes.STRING(150) },  // "will update", "customer will call"
+  renew_on: { type: DataTypes.DATEONLY },            // when the plan must be renewed
+  status: { type: DataTypes.ENUM('active', 'inactive'), defaultValue: 'active' },
+  remark: { type: DataTypes.TEXT },
+  feedback: { type: DataTypes.TEXT },
+}, {
+  tableName: 'manual_plans',
+  underscored: true,
+  indexes: [{ fields: ['status'] }, { fields: ['renew_on'] }, { fields: ['next_visit_on'] }],
+});
+
+const ManualPlanVisit = sequelize.define('ManualPlanVisit', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  plan_id: { type: DataTypes.INTEGER, allowNull: false },
+  visited_on: { type: DataTypes.DATEONLY, allowNull: false },
+  note: { type: DataTypes.STRING(200) },
+}, {
+  tableName: 'manual_plan_visits',
+  underscored: true,
+  indexes: [{ fields: ['plan_id', 'visited_on'] }],
+});
+
+ManualPlan.hasMany(ManualPlanVisit, { foreignKey: 'plan_id', as: 'visits', onDelete: 'CASCADE' });
+ManualPlanVisit.belongsTo(ManualPlan, { foreignKey: 'plan_id', as: 'plan' });
+
 // ─── AUDIT LOG (RBAC guard writes every admin-panel change here) ─────────────
 // Append-only: there is no update/delete route for this table.
 const AuditLog = sequelize.define('AuditLog', {
@@ -1354,7 +1398,7 @@ module.exports = {
   Surcharge,
   PricingAudit,
   Tip, TipPayout, TipAudit,
-  WalletCredit, WalletDebit, Lead, AuditLog,
+  WalletCredit, WalletDebit, Lead, AuditLog, ManualPlan, ManualPlanVisit,
   UserAddress,
   GardenerDocument,
   Coupon,

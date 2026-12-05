@@ -43,7 +43,7 @@ const MODULES = [
   { key: 'leads',         label: 'Leads',                     prefixes: ['leads'] },
   { key: 'bookings',      label: 'Bookings',                  prefixes: ['bookings'] },
   { key: 'operations',    label: 'Field Ops & Attendance',    prefixes: ['visits', 'operations-status', 'checklist-templates', 'escalations', 'attendance', 'leaves'] },
-  { key: 'subscriptions', label: 'Subscriptions',             prefixes: ['subscriptions'] },
+  { key: 'subscriptions', label: 'Subscriptions',             prefixes: ['subscriptions', 'manual-plans'] },
   { key: 'customers',     label: 'Customers & Plant History', prefixes: ['customers', 'plants'] },
   { key: 'staff',         label: 'Gardeners & Supervisors',   prefixes: ['gardeners', 'supervisors'] },
   { key: 'payouts',       label: 'Payouts, Tips & Rewards',   prefixes: ['payouts', 'withdrawals', 'rewards', 'tips'] },
