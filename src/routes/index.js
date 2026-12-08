@@ -1420,6 +1420,9 @@ router.get('/admin/leads', authenticate, authorize('admin', 'supervisor'), async
     // Refresh from the sheet first (throttled to every 2 min; never blocks the
     // list on a sheet error — the panel shows the sync error instead).
     const sync = await leadsService.syncLeads({ force: req.query.sync === '1' });
+    // Auto-assign any lead without a sales person (new from this sync, or
+    // pre-existing). Never blocks the list on failure.
+    await leadsService.assignUnassigned().catch((e) => console.error('[leads] assign failed:', e.message));
     const { Lead } = require('../models');
     const leads = await Lead.findAll({
       order: [['sheet_date', 'DESC'], ['id', 'DESC']],
@@ -1442,8 +1445,17 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     const { Lead } = require('../models');
     const lead = await Lead.findByPk(req.params.id);
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    const { status, notes, follow_up_on, follow_up_time } = req.body || {};
+    const { status, notes, follow_up_on, follow_up_time, assigned_to_name } = req.body || {};
     const patch = {};
+    if (assigned_to_name !== undefined) {
+      // Only the super admin may reassign a lead; others manage status/notes only.
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Only an admin can reassign leads' });
+      }
+      const name = String(assigned_to_name || '').trim().slice(0, 100);
+      patch.assigned_to_name = name || null;
+      patch.assigned_at = name ? new Date() : null;
+    }
     if (status !== undefined) {
       const allowed = ['new', 'contacted', 'not_connected', 'follow_up', 'booked', 'completed', 'not_interested', 'invalid'];
       if (!allowed.includes(status)) return res.status(400).json({ success: false, message: `status must be one of ${allowed.join(', ')}` });
@@ -1457,7 +1469,8 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
       const m = String(follow_up_time || '').match(/^(\d{1,2}):(\d{2})/);
       patch.follow_up_time = m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}:00` : null;
     }
-    if (Object.keys(patch).length) {
+    // Stamp the handler only for real lead work — a pure reassignment is not "handling".
+    if (['status', 'notes', 'follow_up_on', 'follow_up_time'].some((k) => k in patch)) {
       patch.status_updated_at = new Date();
       patch.status_updated_by = req.user.id;
       patch.status_updated_by_name = req.user.name || req.user.phone || null;

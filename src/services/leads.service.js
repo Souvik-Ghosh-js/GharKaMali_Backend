@@ -357,9 +357,74 @@ async function syncLeads({ force = false } = {}) {
   return lastSync;
 }
 
+// ── Auto-assignment to sales people ──────────────────────────────────────────
+// Rules live in SystemSetting 'lead_assignment_rules' so the split can be
+// changed without a deploy. Defaults: Green Makeover → Rupali; everything
+// else 70% Poulami Kayal / 30% Sanya. The split is self-balancing: each new
+// lead goes to whoever is currently furthest below their target share, so
+// the ratio holds over time instead of depending on randomness.
+const ASSIGN_KEY = 'lead_assignment_rules';
+const DEFAULT_ASSIGN_RULES = {
+  service_rules: [{ pattern: 'green\\s*make\\s*over|makeover', assignee: 'Rupali' }],
+  split: [
+    { assignee: 'Poulami Kayal', weight: 70 },
+    { assignee: 'Sanya', weight: 30 },
+  ],
+};
+
+async function getAssignmentRules() {
+  try {
+    const { SystemSetting } = require('../models');
+    const row = await SystemSetting.findOne({ where: { key: ASSIGN_KEY } });
+    if (row && row.value) {
+      const v = JSON.parse(row.value);
+      if (Array.isArray(v.split) && v.split.length) return { ...DEFAULT_ASSIGN_RULES, ...v };
+    }
+  } catch (e) { /* fall through to defaults */ }
+  return DEFAULT_ASSIGN_RULES;
+}
+
+async function assignUnassigned() {
+  const { Lead } = require('../models');
+  const rules = await getAssignmentRules();
+  const unassigned = await Lead.findAll({ where: { assigned_to_name: null }, order: [['id', 'ASC']] });
+  if (!unassigned.length) return { assigned: 0 };
+
+  // Current tallies for the weighted pool (service-rule assignees excluded).
+  const counts = {};
+  for (const s of rules.split) {
+    counts[s.assignee] = await Lead.count({ where: { assigned_to_name: s.assignee } });
+  }
+  const totalWeight = rules.split.reduce((n, s) => n + (s.weight || 0), 0) || 1;
+
+  let assigned = 0;
+  for (const lead of unassigned) {
+    let name = null;
+    for (const r of rules.service_rules || []) {
+      let re;
+      try { re = new RegExp(r.pattern, 'i'); } catch { continue; }
+      // Match the service column; fall back to the raw row when it's empty.
+      if (re.test(lead.service || '') || (!lead.service && re.test(lead.raw || ''))) { name = r.assignee; break; }
+    }
+    if (!name) {
+      const poolTotal = Object.values(counts).reduce((a, b) => a + b, 0) + 1;
+      let bestDeficit = -Infinity;
+      for (const s of rules.split) {
+        const deficit = (s.weight || 0) / totalWeight - counts[s.assignee] / poolTotal;
+        if (deficit > bestDeficit) { bestDeficit = deficit; name = s.assignee; }
+      }
+      counts[name] += 1;
+    }
+    await lead.update({ assigned_to_name: name, assigned_at: new Date() });
+    assigned += 1;
+  }
+  return { assigned };
+}
+
 module.exports = {
   getConfig, saveConfig, parseSheetUrl, syncLeads, parseCsv, SETTING_KEY,
   lastSyncInfo: () => lastSync,
+  assignUnassigned, getAssignmentRules,
   // Pure helpers, exported for tests/dry-runs.
   mapHeaders, parseSheetDate, seedStatus, seedFollowUp, normPhone, fetchSheetRows,
 };

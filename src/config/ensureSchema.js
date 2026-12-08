@@ -113,6 +113,9 @@ const STATEMENTS = [
   // Keep this as ONE statement: an older MODIFY without a newer value would
   // run first on every boot and could blank the rows that use it.
   "ALTER TABLE leads MODIFY COLUMN status ENUM('new','contacted','follow_up','booked','completed','not_interested','invalid','not_connected') DEFAULT 'new'",
+  // Leads: sales-person assignment (auto 70/30 split + service rules)
+  'ALTER TABLE leads ADD COLUMN assigned_to_name VARCHAR(100) NULL',
+  'ALTER TABLE leads ADD COLUMN assigned_at DATETIME NULL',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);
