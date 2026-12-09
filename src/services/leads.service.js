@@ -365,7 +365,9 @@ async function syncLeads({ force = false } = {}) {
 // the ratio holds over time instead of depending on randomness.
 const ASSIGN_KEY = 'lead_assignment_rules';
 const DEFAULT_ASSIGN_RULES = {
-  service_rules: [{ pattern: 'green\\s*make\\s*over|makeover', assignee: 'Rupali Mohan' }],
+  // "green makeover" / "greenmakeover" / "green make over" — NOT any other
+  // makeover service; the bare word would route balcony makeovers etc. here.
+  service_rules: [{ pattern: 'green\\s*make\\s*over', assignee: 'Rupali Mohan' }],
   split: [
     { assignee: 'Poulami Kayal', weight: 70 },
     { assignee: 'Sanya', weight: 30 },
@@ -405,7 +407,7 @@ async function assignUnassigned() {
     if (lead.status_updated_by_name) {
       name = lead.status_updated_by_name;
       if (counts[name] !== undefined) counts[name] += 1;
-      await lead.update({ assigned_to_name: name, assigned_at: new Date() });
+      await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null });
       assigned += 1;
       continue;
     }
@@ -424,7 +426,7 @@ async function assignUnassigned() {
       }
       counts[name] += 1;
     }
-    await lead.update({ assigned_to_name: name, assigned_at: new Date() });
+    await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null });
     assigned += 1;
   }
   return { assigned };

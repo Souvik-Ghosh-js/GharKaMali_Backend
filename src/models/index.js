@@ -902,6 +902,7 @@ const Lead = sequelize.define('Lead', {
   status_updated_by_name: { type: DataTypes.STRING(100) }, // panel user who last acted on this lead
   assigned_to_name: { type: DataTypes.STRING(100) },       // sales person this lead belongs to
   assigned_at: { type: DataTypes.DATE },
+  assigned_by_name: { type: DataTypes.STRING(100) },       // admin who assigned manually; null = auto-assigned
 }, {
   tableName: 'leads',
   underscored: true,
