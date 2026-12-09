@@ -414,8 +414,9 @@ async function assignUnassigned() {
     for (const r of rules.service_rules || []) {
       let re;
       try { re = new RegExp(r.pattern, 'i'); } catch { continue; }
-      // Match the service column; fall back to the raw row when it's empty.
-      if (re.test(lead.service || '') || (!lead.service && re.test(lead.raw || ''))) { name = r.assignee; break; }
+      // Match ONLY the service column — never the raw row, whose ad headline
+      // mentions "green makeover" on leads for other services.
+      if (re.test(lead.service || '')) { name = r.assignee; break; }
     }
     if (!name) {
       const poolTotal = Object.values(counts).reduce((a, b) => a + b, 0) + 1;
