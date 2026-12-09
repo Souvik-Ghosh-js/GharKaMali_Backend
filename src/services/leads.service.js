@@ -365,7 +365,7 @@ async function syncLeads({ force = false } = {}) {
 // the ratio holds over time instead of depending on randomness.
 const ASSIGN_KEY = 'lead_assignment_rules';
 const DEFAULT_ASSIGN_RULES = {
-  service_rules: [{ pattern: 'green\\s*make\\s*over|makeover', assignee: 'Rupali' }],
+  service_rules: [{ pattern: 'green\\s*make\\s*over|makeover', assignee: 'Rupali Mohan' }],
   split: [
     { assignee: 'Poulami Kayal', weight: 70 },
     { assignee: 'Sanya', weight: 30 },
@@ -400,6 +400,15 @@ async function assignUnassigned() {
   let assigned = 0;
   for (const lead of unassigned) {
     let name = null;
+    // A lead someone has already worked on belongs to that person — the
+    // service rules and the 70/30 split apply only to untouched leads.
+    if (lead.status_updated_by_name) {
+      name = lead.status_updated_by_name;
+      if (counts[name] !== undefined) counts[name] += 1;
+      await lead.update({ assigned_to_name: name, assigned_at: new Date() });
+      assigned += 1;
+      continue;
+    }
     for (const r of rules.service_rules || []) {
       let re;
       try { re = new RegExp(r.pattern, 'i'); } catch { continue; }

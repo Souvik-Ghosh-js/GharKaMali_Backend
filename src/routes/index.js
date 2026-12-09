@@ -1479,6 +1479,24 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     res.json({ success: true, data: lead });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+// One-time browser tool: redo the auto-assignment after a rules fix.
+// Clears only the auto-assignable names (manual assignments to other people
+// are kept), then re-runs assignment with the current logic, under which a
+// lead already handled by someone is assigned to that handler.
+router.get('/admin/maintenance/reassign-leads', async (req, res) => {
+  if (req.query.key !== 'gharkamali') return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const { Lead } = require('../models');
+    const { Op } = require('sequelize');
+    const autoNames = ['Rupali', 'Rupali Mohan', 'Poulami Kayal', 'Sanya'];
+    const [cleared] = await Lead.update(
+      { assigned_to_name: null, assigned_at: null },
+      { where: { assigned_to_name: { [Op.in]: autoNames } } }
+    );
+    const result = await leadsService.assignUnassigned();
+    res.json({ success: true, cleared, ...result });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
 // One-time browser tool: clear wrongly-stamped "handled by" names
 // (names stamped by mere status clicks before saving became the only trigger).
 // Optional &name=... clears only that person's stamps.
