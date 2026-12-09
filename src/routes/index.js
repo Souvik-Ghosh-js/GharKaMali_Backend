@@ -1453,6 +1453,14 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
         return res.status(403).json({ success: false, message: 'Only an admin can reassign leads' });
       }
       const name = String(assigned_to_name || '').trim().slice(0, 100);
+      if (name) {
+        // Only real, active panel accounts can own a lead — no free-text names.
+        const { User } = require('../models');
+        const owner = await User.findOne({
+          where: { name, is_active: true, role: ['admin', 'supervisor', 'accounts', 'sales', 'business'] },
+        });
+        if (!owner) return res.status(400).json({ success: false, message: `No active panel account named "${name}"` });
+      }
       patch.assigned_to_name = name || null;
       patch.assigned_at = name ? new Date() : null;
       // Record who made the manual assignment, so the panel can show it.
@@ -1490,7 +1498,7 @@ router.get('/admin/maintenance/reassign-leads', async (req, res) => {
   try {
     const { Lead } = require('../models');
     const { Op } = require('sequelize');
-    const autoNames = ['Rupali', 'Rupali Mohan', 'Poulami Kayal', 'Sanya', 'GKM-Sanya'];
+    const autoNames = ['Rupali', 'Rupali Mohan', 'Poulami Kayal', 'Sanya', 'GKM-Sanya', 'GKM-Saniya'];
     // The stale-backlog rule assigns to the super admin — include that name
     // so re-runs can redistribute those too.
     try {
