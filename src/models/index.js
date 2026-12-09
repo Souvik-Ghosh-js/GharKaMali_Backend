@@ -910,6 +910,27 @@ const Lead = sequelize.define('Lead', {
   indexes: [{ fields: ['status'] }, { fields: ['sheet_date'] }],
 });
 
+// Every save a panel user makes on a lead (status/notes/follow-up, or an
+// admin reassignment). Append-only — this is what the sales activity report
+// counts, so one lead worked three times in a day counts as three actions.
+const LeadActivity = sequelize.define('LeadActivity', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  lead_id: { type: DataTypes.INTEGER, allowNull: false },
+  user_id: { type: DataTypes.INTEGER },
+  user_name: { type: DataTypes.STRING(100) },        // who did it
+  action: { type: DataTypes.STRING(20) },            // update | assign
+  old_status: { type: DataTypes.STRING(30) },
+  new_status: { type: DataTypes.STRING(30) },
+  follow_up_on: { type: DataTypes.DATEONLY },        // follow-up set in this save, if any
+  notes: { type: DataTypes.TEXT },                   // notes saved / "assigned to X"
+}, {
+  tableName: 'lead_activities',
+  underscored: true,
+  indexes: [{ fields: ['user_name', 'created_at'] }, { fields: ['lead_id'] }],
+});
+LeadActivity.belongsTo(Lead, { foreignKey: 'lead_id', as: 'lead' });
+Lead.hasMany(LeadActivity, { foreignKey: 'lead_id', as: 'activities' });
+
 // ─── MANUAL MONTHLY PLANS (offline customers managed by ops, ex-Excel) ───────
 // Offline/WhatsApp monthly-plan customers that never went through the app's
 // subscription checkout. Ops records visits, next-visit and renewal dates here.
@@ -1402,7 +1423,7 @@ module.exports = {
   Surcharge,
   PricingAudit,
   Tip, TipPayout, TipAudit,
-  WalletCredit, WalletDebit, Lead, AuditLog, ManualPlan, ManualPlanVisit,
+  WalletCredit, WalletDebit, Lead, LeadActivity, AuditLog, ManualPlan, ManualPlanVisit,
   UserAddress,
   GardenerDocument,
   Coupon,

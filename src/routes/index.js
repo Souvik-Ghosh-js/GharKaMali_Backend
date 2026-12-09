@@ -1490,13 +1490,98 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
       patch.follow_up_time = m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}:00` : null;
     }
     // Stamp the handler only for real lead work — a pure reassignment is not "handling".
-    if (['status', 'notes', 'follow_up_on', 'follow_up_time'].some((k) => k in patch)) {
+    const worked = ['status', 'notes', 'follow_up_on', 'follow_up_time'].some((k) => k in patch);
+    if (worked) {
       patch.status_updated_at = new Date();
       patch.status_updated_by = req.user.id;
       patch.status_updated_by_name = req.user.name || req.user.phone || null;
     }
+    const prevStatus = lead.status;
     await lead.update(patch);
+    // Append to the activity log (feeds the admin sales report). Best-effort —
+    // never fail the save over it.
+    try {
+      const { LeadActivity } = require('../models');
+      const actorName = req.user.name || req.user.phone || null;
+      if (worked) {
+        await LeadActivity.create({
+          lead_id: lead.id, user_id: req.user.id, user_name: actorName, action: 'update',
+          old_status: prevStatus, new_status: patch.status || prevStatus,
+          follow_up_on: patch.follow_up_on || null,
+          notes: patch.notes !== undefined ? patch.notes : null,
+        });
+      }
+      if ('assigned_to_name' in patch) {
+        await LeadActivity.create({
+          lead_id: lead.id, user_id: req.user.id, user_name: actorName, action: 'assign',
+          old_status: prevStatus, new_status: lead.status,
+          notes: patch.assigned_to_name ? `assigned to ${patch.assigned_to_name}` : 'unassigned',
+        });
+      }
+    } catch (e) { console.error('[leads] activity log failed:', e.message); }
     res.json({ success: true, data: lead });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+// Super-admin sales report: everything the sales people did on leads in a
+// date range (from the append-only lead_activities log), plus each person's
+// current portfolio. The panel turns this into a daily/weekly/monthly CSV.
+router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { Lead, LeadActivity, sequelize } = require('../models');
+    const { Op } = require('sequelize');
+    const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+    const today = new Date().toISOString().slice(0, 10);
+    const from = dateRe.test(String(req.query.from || '')) ? String(req.query.from) : today;
+    const to = dateRe.test(String(req.query.to || '')) ? String(req.query.to) : today;
+    const end = new Date(`${to}T00:00:00`);
+    end.setDate(end.getDate() + 1);
+    const activities = await LeadActivity.findAll({
+      where: { createdAt: { [Op.gte]: new Date(`${from}T00:00:00`), [Op.lt]: end } },
+      include: [{ model: Lead, as: 'lead', attributes: ['id', 'name', 'phone', 'city', 'service', 'status', 'assigned_to_name'] }],
+      order: [['createdAt', 'ASC']],
+      limit: 20000,
+    });
+    // Per-person totals for the period.
+    const per = {};
+    for (const a of activities) {
+      const n = a.user_name || 'Unknown';
+      const p = per[n] || (per[n] = { name: n, actions: 0, updates: 0, assigns: 0, lead_ids: new Set(), follow_ups_set: 0, statuses: {} });
+      p.actions += 1;
+      if (a.action === 'assign') p.assigns += 1; else p.updates += 1;
+      p.lead_ids.add(a.lead_id);
+      if (a.follow_up_on) p.follow_ups_set += 1;
+      if (a.action === 'update' && a.new_status) p.statuses[a.new_status] = (p.statuses[a.new_status] || 0) + 1;
+    }
+    // Current portfolio (point-in-time, not range-bound): how many leads each
+    // person holds right now, by status.
+    const rows = await Lead.findAll({
+      attributes: ['assigned_to_name', 'status', [sequelize.fn('COUNT', sequelize.col('id')), 'n']],
+      where: { assigned_to_name: { [Op.ne]: null } },
+      group: ['assigned_to_name', 'status'],
+      raw: true,
+    });
+    const portfolio = {};
+    for (const r of rows) {
+      const p = portfolio[r.assigned_to_name] || (portfolio[r.assigned_to_name] = { total: 0, statuses: {} });
+      p.total += +r.n;
+      p.statuses[r.status] = +r.n;
+    }
+    res.json({
+      success: true,
+      data: {
+        from, to,
+        summary: Object.values(per)
+          .map((p) => ({ ...p, leads_worked: p.lead_ids.size, lead_ids: undefined }))
+          .sort((a, b) => b.actions - a.actions),
+        portfolio,
+        activities: activities.map((a) => ({
+          at: a.createdAt, user: a.user_name, action: a.action,
+          old_status: a.old_status, new_status: a.new_status,
+          follow_up_on: a.follow_up_on, notes: a.notes,
+          lead: a.lead ? { id: a.lead.id, name: a.lead.name, phone: a.lead.phone, city: a.lead.city, service: a.lead.service, status: a.lead.status, assigned_to_name: a.lead.assigned_to_name } : { id: a.lead_id },
+        })),
+      },
+    });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 // One-time browser tool: redo the auto-assignment after a rules fix.
