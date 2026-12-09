@@ -117,6 +117,7 @@ const STATEMENTS = [
   'ALTER TABLE leads ADD COLUMN assigned_to_name VARCHAR(100) NULL',
   'ALTER TABLE leads ADD COLUMN assigned_at DATETIME NULL',
   'ALTER TABLE leads ADD COLUMN assigned_by_name VARCHAR(100) NULL',
+  'ALTER TABLE leads ADD COLUMN assigned_via VARCHAR(20) NULL',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);

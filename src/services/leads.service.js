@@ -405,10 +405,12 @@ async function assignUnassigned() {
   const unassigned = await Lead.findAll({ where: { assigned_to_name: null }, order: [['id', 'ASC']] });
   if (!unassigned.length) return { assigned: 0 };
 
-  // Current tallies for the weighted pool (service-rule assignees excluded).
+  // Current tallies for the weighted pool: ONLY leads the split itself
+  // distributed. Handler/service/stale assignments never consume anyone's
+  // quota — 10 fresh leads land 7/3 regardless of what people already hold.
   const counts = {};
   for (const s of rules.split) {
-    counts[s.assignee] = await Lead.count({ where: { assigned_to_name: s.assignee } });
+    counts[s.assignee] = await Lead.count({ where: { assigned_to_name: s.assignee, assigned_via: 'split' } });
   }
   const totalWeight = rules.split.reduce((n, s) => n + (s.weight || 0), 0) || 1;
   const staleBefore = rules.stale_before || null;
@@ -420,9 +422,7 @@ async function assignUnassigned() {
     // A lead someone has already worked on belongs to that person — the
     // service rules and the 70/30 split apply only to untouched leads.
     if (lead.status_updated_by_name) {
-      name = lead.status_updated_by_name;
-      if (counts[name] !== undefined) counts[name] += 1;
-      await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null });
+      await lead.update({ assigned_to_name: lead.status_updated_by_name, assigned_at: new Date(), assigned_by_name: null, assigned_via: 'handler' });
       assigned += 1;
       continue;
     }
@@ -430,7 +430,7 @@ async function assignUnassigned() {
     const leadDate = lead.sheet_date || lead.createdAt || lead.created_at;
     const dateKey = leadDate ? new Date(leadDate).toISOString().slice(0, 10) : null;
     if (staleBefore && dateKey && dateKey < staleBefore) {
-      await lead.update({ assigned_to_name: adminName, assigned_at: new Date(), assigned_by_name: null });
+      await lead.update({ assigned_to_name: adminName, assigned_at: new Date(), assigned_by_name: null, assigned_via: 'stale' });
       assigned += 1;
       continue;
     }
@@ -441,7 +441,9 @@ async function assignUnassigned() {
       // mentions "green makeover" on leads for other services.
       if (re.test(lead.service || '')) { name = r.assignee; break; }
     }
+    let via = 'service';
     if (!name) {
+      via = 'split';
       const poolTotal = Object.values(counts).reduce((a, b) => a + b, 0) + 1;
       let bestDeficit = -Infinity;
       for (const s of rules.split) {
@@ -450,7 +452,7 @@ async function assignUnassigned() {
       }
       counts[name] += 1;
     }
-    await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null });
+    await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null, assigned_via: via });
     assigned += 1;
   }
   return { assigned };

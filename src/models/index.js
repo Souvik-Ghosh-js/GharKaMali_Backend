@@ -903,6 +903,7 @@ const Lead = sequelize.define('Lead', {
   assigned_to_name: { type: DataTypes.STRING(100) },       // sales person this lead belongs to
   assigned_at: { type: DataTypes.DATE },
   assigned_by_name: { type: DataTypes.STRING(100) },       // admin who assigned manually; null = auto-assigned
+  assigned_via: { type: DataTypes.STRING(20) },            // handler | stale | service | split | manual
 }, {
   tableName: 'leads',
   underscored: true,

@@ -1465,6 +1465,7 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
       patch.assigned_at = name ? new Date() : null;
       // Record who made the manual assignment, so the panel can show it.
       patch.assigned_by_name = name ? (req.user.name || req.user.phone || 'Admin') : null;
+      patch.assigned_via = name ? 'manual' : null;
     }
     if (status !== undefined) {
       const allowed = ['new', 'contacted', 'not_connected', 'follow_up', 'booked', 'completed', 'not_interested', 'invalid'];
@@ -1507,7 +1508,7 @@ router.get('/admin/maintenance/reassign-leads', async (req, res) => {
       if (admin && admin.name) autoNames.push(admin.name);
     } catch (e) { /* ignore */ }
     const [cleared] = await Lead.update(
-      { assigned_to_name: null, assigned_at: null },
+      { assigned_to_name: null, assigned_at: null, assigned_via: null },
       // Only auto-made assignments; a manual one has assigned_by_name set.
       { where: { assigned_to_name: { [Op.in]: autoNames }, assigned_by_name: null } }
     );
