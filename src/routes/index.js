@@ -1491,6 +1491,13 @@ router.get('/admin/maintenance/reassign-leads', async (req, res) => {
     const { Lead } = require('../models');
     const { Op } = require('sequelize');
     const autoNames = ['Rupali', 'Rupali Mohan', 'Poulami Kayal', 'Sanya'];
+    // The stale-backlog rule assigns to the super admin — include that name
+    // so re-runs can redistribute those too.
+    try {
+      const { User } = require('../models');
+      const admin = await User.findOne({ where: { role: 'admin', is_active: true }, order: [['id', 'ASC']] });
+      if (admin && admin.name) autoNames.push(admin.name);
+    } catch (e) { /* ignore */ }
     const [cleared] = await Lead.update(
       { assigned_to_name: null, assigned_at: null },
       // Only auto-made assignments; a manual one has assigned_by_name set.

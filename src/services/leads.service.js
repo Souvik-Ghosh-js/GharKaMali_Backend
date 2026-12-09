@@ -372,7 +372,20 @@ const DEFAULT_ASSIGN_RULES = {
     { assignee: 'Poulami Kayal', weight: 70 },
     { assignee: 'Sanya', weight: 30 },
   ],
+  // Untouched leads older than this go to the super admin, not the sales
+  // split — they are stale backlog, not fresh work.
+  stale_before: '2026-11-30',
 };
+
+// The super admin's display name (first active admin account).
+async function superAdminName() {
+  try {
+    const { User } = require('../models');
+    const admin = await User.findOne({ where: { role: 'admin', is_active: true }, order: [['id', 'ASC']] });
+    if (admin && (admin.name || admin.phone)) return admin.name || admin.phone;
+  } catch (e) { /* fall through */ }
+  return 'Super Admin';
+}
 
 async function getAssignmentRules() {
   try {
@@ -398,6 +411,8 @@ async function assignUnassigned() {
     counts[s.assignee] = await Lead.count({ where: { assigned_to_name: s.assignee } });
   }
   const totalWeight = rules.split.reduce((n, s) => n + (s.weight || 0), 0) || 1;
+  const staleBefore = rules.stale_before || null;
+  const adminName = staleBefore ? await superAdminName() : null;
 
   let assigned = 0;
   for (const lead of unassigned) {
@@ -408,6 +423,14 @@ async function assignUnassigned() {
       name = lead.status_updated_by_name;
       if (counts[name] !== undefined) counts[name] += 1;
       await lead.update({ assigned_to_name: name, assigned_at: new Date(), assigned_by_name: null });
+      assigned += 1;
+      continue;
+    }
+    // Stale backlog nobody touched → super admin, not the sales split.
+    const leadDate = lead.sheet_date || lead.createdAt || lead.created_at;
+    const dateKey = leadDate ? new Date(leadDate).toISOString().slice(0, 10) : null;
+    if (staleBefore && dateKey && dateKey < staleBefore) {
+      await lead.update({ assigned_to_name: adminName, assigned_at: new Date(), assigned_by_name: null });
       assigned += 1;
       continue;
     }
