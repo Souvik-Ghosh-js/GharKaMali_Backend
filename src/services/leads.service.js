@@ -370,7 +370,7 @@ const DEFAULT_ASSIGN_RULES = {
   service_rules: [{ pattern: 'green\\s*make\\s*over', assignee: 'Rupali Mohan' }],
   split: [
     { assignee: 'Poulami Kayal', weight: 70 },
-    { assignee: 'Sanya', weight: 30 },
+    { assignee: 'GKM-Sanya', weight: 30 },
   ],
   // Untouched leads older than this go to the super admin, not the sales
   // split — they are stale backlog, not fresh work.
