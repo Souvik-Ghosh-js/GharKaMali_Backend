@@ -1424,7 +1424,11 @@ router.get('/admin/leads', authenticate, authorize('admin', 'supervisor'), async
     // pre-existing). Never blocks the list on failure.
     await leadsService.assignUnassigned().catch((e) => console.error('[leads] assign failed:', e.message));
     const { Lead } = require('../models');
+    // Only the super admin sees every lead; everyone else sees just the leads
+    // assigned to them (matched on their panel account name).
+    const where = req.user.role === 'admin' ? {} : { assigned_to_name: req.user.name || '' };
     const leads = await Lead.findAll({
+      where,
       order: [['sheet_date', 'DESC'], ['id', 'DESC']],
       limit: 5000,
     });
@@ -1445,6 +1449,11 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     const { Lead } = require('../models');
     const lead = await Lead.findByPk(req.params.id);
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
+    // Non-admins can only work leads assigned to them (404, not 403, so the
+    // existence of other people's leads isn't leaked).
+    if (req.user.role !== 'admin' && lead.assigned_to_name !== (req.user.name || '')) {
+      return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
     const { status, notes, follow_up_on, follow_up_time, assigned_to_name } = req.body || {};
     const patch = {};
     if (assigned_to_name !== undefined) {
