@@ -1631,6 +1631,109 @@ router.get('/admin/maintenance/clear-lead-handlers', async (req, res) => {
     res.json({ success: true, cleared: count });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+// ── ADMIN PANEL: STAFF ATTENDANCE (check-in / check-out) ─────────────────────
+// Every panel user (any role) checks in/out from the panel header; the RBAC
+// guard exempts these three self-endpoints. Listing and correcting everyone's
+// attendance is Super Admin + business manager only (team_attendance module).
+// Attendance days follow IST, not server UTC.
+const istToday = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+
+router.get('/admin/staff-attendance/me', authenticate, async (req, res) => {
+  try {
+    const { StaffAttendance } = require('../models');
+    const today = istToday();
+    const [todayRow, recent] = await Promise.all([
+      StaffAttendance.findOne({ where: { user_id: req.user.id, work_date: today } }),
+      StaffAttendance.findAll({ where: { user_id: req.user.id }, order: [['work_date', 'DESC']], limit: 30 }),
+    ]);
+    res.json({ success: true, data: { date: today, today: todayRow, recent } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/staff-attendance/check-in', authenticate, async (req, res) => {
+  try {
+    const { StaffAttendance } = require('../models');
+    const [row] = await StaffAttendance.findOrCreate({
+      where: { user_id: req.user.id, work_date: istToday() },
+      defaults: { user_name: req.user.name || req.user.phone, user_role: req.user.role, check_in: new Date() },
+    });
+    if (!row.check_in) await row.update({ check_in: new Date() });
+    res.json({ success: true, data: row });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/staff-attendance/check-out', authenticate, async (req, res) => {
+  try {
+    const { StaffAttendance } = require('../models');
+    const row = await StaffAttendance.findOne({ where: { user_id: req.user.id, work_date: istToday() } });
+    if (!row || !row.check_in) return res.status(400).json({ success: false, message: 'Check in first' });
+    // Checking out again simply updates the time — the last check-out wins.
+    await row.update({ check_out: new Date() });
+    res.json({ success: true, data: row });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+// Management (admin + business manager; business passes authorize('admin')
+// via the RBAC guard's rbacApproved).
+router.get('/admin/staff-attendance', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { StaffAttendance, User } = require('../models');
+    const { Op } = require('sequelize');
+    const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+    const today = istToday();
+    const from = dateRe.test(String(req.query.from || '')) ? String(req.query.from) : today;
+    const to = dateRe.test(String(req.query.to || '')) ? String(req.query.to) : today;
+    const rows = await StaffAttendance.findAll({
+      where: { work_date: { [Op.gte]: from, [Op.lte]: to } },
+      order: [['work_date', 'DESC'], ['check_in', 'ASC']],
+      limit: 5000,
+    });
+    // Active panel accounts, so the page can show who has NOT checked in.
+    const users = await User.findAll({
+      where: { is_active: true, role: ['admin', 'supervisor', 'accounts', 'sales', 'business'] },
+      attributes: ['id', 'name', 'role'],
+      order: [['name', 'ASC']],
+    });
+    res.json({ success: true, data: { from, to, today, rows, users } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+// Manual entry for a user+date (e.g. someone forgot to check in).
+router.post('/admin/staff-attendance', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { StaffAttendance, User } = require('../models');
+    const { user_id, work_date } = req.body || {};
+    const target = await User.findByPk(user_id);
+    if (!target) return res.status(400).json({ success: false, message: 'Unknown user' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(work_date || ''))) return res.status(400).json({ success: false, message: 'work_date must be YYYY-MM-DD' });
+    const [row] = await StaffAttendance.findOrCreate({
+      where: { user_id: target.id, work_date },
+      defaults: { user_name: target.name || target.phone, user_role: target.role },
+    });
+    req.params.id = String(row.id);
+    req.attendanceRow = row;
+    return patchAttendance(req, res);
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+async function patchAttendance(req, res) {
+  try {
+    const { StaffAttendance } = require('../models');
+    const row = req.attendanceRow || await StaffAttendance.findByPk(req.params.id);
+    if (!row) return res.status(404).json({ success: false, message: 'Attendance entry not found' });
+    const body = req.body || {};
+    const patch = {};
+    for (const k of ['check_in', 'check_out']) {
+      if (k in body) {
+        if (!body[k]) { patch[k] = null; continue; }
+        const d = new Date(body[k]);
+        if (isNaN(d.getTime())) return res.status(400).json({ success: false, message: `${k} is not a valid date/time` });
+        patch[k] = d;
+      }
+    }
+    if ('note' in body) patch.note = String(body.note || '').slice(0, 300) || null;
+    patch.edited_by_name = req.user.name || req.user.phone || 'Admin';
+    await row.update(patch);
+    res.json({ success: true, data: row });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+}
+router.patch('/admin/staff-attendance/:id', authenticate, authorize('admin'), patchAttendance);
+
 router.put('/admin/leads/config', authenticate, authorize('admin'), async (req, res) => {
   try {
     const saved = await leadsService.saveConfig(req.body || {});

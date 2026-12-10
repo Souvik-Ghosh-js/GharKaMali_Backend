@@ -931,6 +931,26 @@ const LeadActivity = sequelize.define('LeadActivity', {
 LeadActivity.belongsTo(Lead, { foreignKey: 'lead_id', as: 'lead' });
 Lead.hasMany(LeadActivity, { foreignKey: 'lead_id', as: 'activities' });
 
+// Panel staff attendance — one row per user per day, written by the
+// check-in / check-out buttons in the admin panel header. Only the Super
+// Admin and business managers can list or correct entries (edited_by_name
+// records who fixed a row manually).
+const StaffAttendance = sequelize.define('StaffAttendance', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  user_id: { type: DataTypes.INTEGER, allowNull: false },
+  user_name: { type: DataTypes.STRING(100) },
+  user_role: { type: DataTypes.STRING(20) },
+  work_date: { type: DataTypes.DATEONLY, allowNull: false },   // IST day
+  check_in: { type: DataTypes.DATE },
+  check_out: { type: DataTypes.DATE },
+  note: { type: DataTypes.STRING(300) },
+  edited_by_name: { type: DataTypes.STRING(100) },             // null = untouched self check-in
+}, {
+  tableName: 'staff_attendance',
+  underscored: true,
+  indexes: [{ fields: ['user_id', 'work_date'], unique: true }, { fields: ['work_date'] }],
+});
+
 // ─── MANUAL MONTHLY PLANS (offline customers managed by ops, ex-Excel) ───────
 // Offline/WhatsApp monthly-plan customers that never went through the app's
 // subscription checkout. Ops records visits, next-visit and renewal dates here.
@@ -1423,7 +1443,7 @@ module.exports = {
   Surcharge,
   PricingAudit,
   Tip, TipPayout, TipAudit,
-  WalletCredit, WalletDebit, Lead, LeadActivity, AuditLog, ManualPlan, ManualPlanVisit,
+  WalletCredit, WalletDebit, Lead, LeadActivity, AuditLog, ManualPlan, ManualPlanVisit, StaffAttendance,
   UserAddress,
   GardenerDocument,
   Coupon,

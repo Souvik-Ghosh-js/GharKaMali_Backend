@@ -57,6 +57,7 @@ const MODULES = [
   { key: 'pricing',       label: 'Pricing, Plans & Zones',    prefixes: ['plans', 'addons', 'pricing', 'surcharges', 'price-hike', 'zones', 'geofence', 'blocked-dates', 'coupons'] },
   { key: 'marketing',     label: 'Content & Marketing',       prefixes: ['blogs', 'cities', 'faqs', 'taglines', 'tags', 'contacts', 'notifications', 'reviews'] },
   { key: 'support',       label: 'Complaints & SLA',          prefixes: ['complaints', 'sla'] },
+  { key: 'team_attendance', label: 'Staff Attendance',        prefixes: ['staff-attendance'] },
   { key: 'settings',      label: 'System Settings',           prefixes: ['settings', 'maintenance'] },
   { key: 'users',         label: 'Team, Roles & Permissions', prefixes: ['panel-users', 'rbac'] },
   { key: 'audit',         label: 'Audit Logs',                prefixes: ['audit-logs'] },
@@ -231,6 +232,12 @@ async function guard(req, res, next) {
     // Everyone on the panel may read their own permissions — it drives the UI.
     if (req.method === 'GET' && req.path.replace(/^\/+|\/+$/g, '') === 'rbac/me') return next();
 
+    // Every panel user may check in/out and read their own attendance,
+    // whatever their module permissions — listing/correcting everyone's
+    // attendance stays behind the team_attendance module (admin + business).
+    const trimmedPath = req.path.replace(/^\/+|\/+$/g, '');
+    const selfAttendance = ['staff-attendance/me', 'staff-attendance/check-in', 'staff-attendance/check-out'].includes(trimmedPath);
+
     const module = moduleForPath(req.path);
     const action = req.method === 'GET'
       ? (isExportPath(req.path) ? 'export' : 'view')
@@ -238,7 +245,7 @@ async function guard(req, res, next) {
 
     // admin + supervisor: no RBAC restriction (per-route authorize applies),
     // but their changes are still audited like everyone else's.
-    if (PANEL_ROLES.includes(user.role)) {
+    if (PANEL_ROLES.includes(user.role) && !selfAttendance) {
       const matrix = await getMatrix();
       if (!module || !can(user, module, action, matrix)) {
         return res.status(403).json({
