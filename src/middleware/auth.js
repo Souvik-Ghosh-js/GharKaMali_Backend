@@ -25,7 +25,8 @@ const authenticate = async (req, res, next) => {
 // guard, mounted on /admin) has already approved the request's module for such
 // a user, an admin-level route lets them through. Admin-only territory stays
 // admin-only because the guard never approves the users/settings/audit modules
-// for panel roles.
+// for accounts/sales — business managers are the exception: the guard gives
+// them Super-Admin parity everywhere except managing the users module.
 const RBAC_PANEL_ROLES = ['accounts', 'sales', 'business'];
 
 const authorize = (...roles) => (req, res, next) => {

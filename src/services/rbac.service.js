@@ -9,9 +9,12 @@
 //                 already exist (zone/gardener scoping included) — the RBAC
 //                 guard does not restrict supervisors further, so nothing
 //                 operational regresses.
-//   accounts / sales / business → new panel roles. DEFAULT-DENY: they can only
+//   accounts / sales → new panel roles. DEFAULT-DENY: they can only
 //                 reach a module the matrix (or their per-user override)
 //                 grants. Baselines below mirror the requirement doc's matrix.
+//   business    → Business Manager. Super-Admin parity everywhere (settings
+//                 and audit included) EXCEPT accounts & roles: 'users' module
+//                 is view-only for them (see can()).
 //
 // Permissions are module × action. Actions kept deliberately coarse:
 //   view   → GET requests in the module
@@ -143,6 +146,17 @@ function parseOverrides(user) {
 function can(user, module, action, matrix) {
   if (!user) return false;
   if (user.role === 'admin') return true;
+  if (user.role === 'business') {
+    // Business manager: Super-Admin parity across the whole panel — including
+    // settings and audit — EXCEPT accounts & roles: the team list stays
+    // readable (it feeds lead reassignment), but creating/editing accounts,
+    // roles and permissions remains Super Admin only. A per-user override can
+    // still take any module away from an individual business manager.
+    const o = parseOverrides(user);
+    if (o[`${module}:${action}`] === false) return false;
+    if (module === 'users') return action === 'view';
+    return true;
+  }
   if (ADMIN_ONLY_MODULES.includes(module)) return false;
   if (user.role === 'supervisor') return true; // governed by per-route authorize()
   if (!PANEL_ROLES.includes(user.role)) return false;

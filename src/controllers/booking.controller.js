@@ -733,7 +733,7 @@ exports.getTimeAddons = async (req, res) => {
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
     // Only customer, assigned gardener, or admin/supervisor can read
     const role = req.user.role;
-    const isAuthed = role === 'admin' || role === 'supervisor'
+    const isAuthed = role === 'admin' || role === 'business' || role === 'supervisor'
       || booking.customer_id === req.user.id
       || booking.gardener_id === req.user.id;
     if (!isAuthed) return res.status(403).json({ success: false, message: 'Not authorized' });

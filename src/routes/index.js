@@ -52,7 +52,9 @@ router.get('/admin/rbac/config', authorize('admin'), async (req, res) => {
         defaults: rbac.DEFAULT_MATRIX,
         catalog: rbac.MODULES.map(({ key, label }) => ({ key, label })),
         actions: rbac.ACTIONS,
-        roles: rbac.PANEL_ROLES,
+        // Business managers have fixed Super-Admin parity (minus accounts &
+        // roles) — the editable matrix no longer applies to them.
+        roles: rbac.PANEL_ROLES.filter((r) => r !== 'business'),
         admin_only_modules: rbac.ADMIN_ONLY_MODULES,
       },
     });
@@ -1424,9 +1426,10 @@ router.get('/admin/leads', authenticate, authorize('admin', 'supervisor'), async
     // pre-existing). Never blocks the list on failure.
     await leadsService.assignUnassigned().catch((e) => console.error('[leads] assign failed:', e.message));
     const { Lead } = require('../models');
-    // Only the super admin sees every lead; everyone else sees just the leads
-    // assigned to them (matched on their panel account name).
-    const where = req.user.role === 'admin' ? {} : { assigned_to_name: req.user.name || '' };
+    // Only the super admin and business managers see every lead; everyone else
+    // sees just the leads assigned to them (matched on their panel account name).
+    const seesAll = req.user.role === 'admin' || req.user.role === 'business';
+    const where = seesAll ? {} : { assigned_to_name: req.user.name || '' };
     const leads = await Lead.findAll({
       where,
       order: [['sheet_date', 'DESC'], ['id', 'DESC']],
@@ -1449,17 +1452,20 @@ router.patch('/admin/leads/:id', authenticate, authorize('admin', 'supervisor'),
     const { Lead } = require('../models');
     const lead = await Lead.findByPk(req.params.id);
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    // Non-admins can only work leads assigned to them (404, not 403, so the
-    // existence of other people's leads isn't leaked).
-    if (req.user.role !== 'admin' && lead.assigned_to_name !== (req.user.name || '')) {
+    // Admin and business managers may work any lead; everyone else only leads
+    // assigned to them (404, not 403, so the existence of other people's leads
+    // isn't leaked).
+    const isSuper = req.user.role === 'admin' || req.user.role === 'business';
+    if (!isSuper && lead.assigned_to_name !== (req.user.name || '')) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
     const { status, notes, follow_up_on, follow_up_time, assigned_to_name } = req.body || {};
     const patch = {};
     if (assigned_to_name !== undefined) {
-      // Only the super admin may reassign a lead; others manage status/notes only.
-      if (req.user.role !== 'admin') {
-        return res.status(403).json({ success: false, message: 'Only an admin can reassign leads' });
+      // Only the super admin / business manager may reassign a lead; others
+      // manage status/notes only.
+      if (!isSuper) {
+        return res.status(403).json({ success: false, message: 'Only an admin or business manager can reassign leads' });
       }
       const name = String(assigned_to_name || '').trim().slice(0, 100);
       if (name) {

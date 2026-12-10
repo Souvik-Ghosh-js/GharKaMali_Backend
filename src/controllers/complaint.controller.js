@@ -311,7 +311,7 @@ exports.getComplaintStats = async (req, res) => {
 // ── Departments ──────────────────────────────────────────────────────────────
 exports.listDepartments = async (req, res) => {
   try {
-    const where = req.user?.role === 'admin' ? {} : { is_active: true };
+    const where = req.user?.role === 'admin' || req.user?.role === 'business' ? {} : { is_active: true };
     const depts = await ComplaintDepartment.findAll({ where, order: [['name', 'ASC']] });
     res.json({ success: true, data: depts });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
