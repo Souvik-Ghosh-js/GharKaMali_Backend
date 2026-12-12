@@ -1565,6 +1565,32 @@ router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, 
         }
       }
     }
+    // Bookings/completions made BEFORE the activity log existed (10 Dec 2026)
+    // must still be credited: a lead whose CURRENT status is booked/completed,
+    // set in-range but before the log started, counts for whoever set it
+    // (status_updated_by_name) — as one worked lead and one outcome.
+    const LOG_START = new Date('2026-12-10T00:00:00');
+    const rangeStart = new Date(`${from}T00:00:00`);
+    if (rangeStart < LOG_START) {
+      const cap = end < LOG_START ? end : LOG_START;
+      const legacy = await Lead.findAll({
+        where: {
+          status: ['booked', 'completed'],
+          status_updated_by_name: { [Op.ne]: null },
+          status_updated_at: { [Op.gte]: rangeStart, [Op.lt]: cap },
+        },
+        attributes: ['id', 'status', 'status_updated_by_name'],
+      });
+      for (const l of legacy) {
+        const n = l.status_updated_by_name;
+        const p = per[n] || (per[n] = { name: n, actions: 0, updates: 0, assigns: 0, lead_ids: new Set(), follow_ups_set: 0, statuses: {}, outcome_sets: {} });
+        p.actions += 1;
+        p.updates += 1;
+        p.lead_ids.add(l.id);
+        p.statuses[l.status] = (p.statuses[l.status] || 0) + 1;
+        (p.outcome_sets[l.status] = p.outcome_sets[l.status] || new Set()).add(l.id);
+      }
+    }
     // Current portfolio (point-in-time, not range-bound): how many leads each
     // person holds right now, by status.
     const rows = await Lead.findAll({
