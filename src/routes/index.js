@@ -1589,6 +1589,10 @@ router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, 
             leads_worked: p.lead_ids.size,
             lead_ids: undefined,
             outcomes: Object.fromEntries(Object.entries(p.outcome_sets).map(([k, set]) => [k, set.size])),
+            // Distinct leads that reached Booked OR Completed — a lead booked
+            // and later completed in the same period counts ONCE. This is the
+            // conversion numerator.
+            converted: new Set([...(p.outcome_sets.booked || []), ...(p.outcome_sets.completed || [])]).size,
             outcome_sets: undefined,
           }))
           .sort((a, b) => b.actions - a.actions),
