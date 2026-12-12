@@ -1573,16 +1573,31 @@ router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, 
     const rangeStart = new Date(`${from}T00:00:00`);
     if (rangeStart < LOG_START) {
       const cap = end < LOG_START ? end : LOG_START;
+      // Older leads (before ~8 Dec) only carry the handler's user id — the
+      // name column came later. Accept either and resolve ids to names, so
+      // bookings from 1 Dec onward are all credited.
       const legacy = await Lead.findAll({
         where: {
           status: ['booked', 'completed'],
-          status_updated_by_name: { [Op.ne]: null },
           status_updated_at: { [Op.gte]: rangeStart, [Op.lt]: cap },
+          [Op.or]: [
+            { status_updated_by_name: { [Op.ne]: null } },
+            { status_updated_by: { [Op.ne]: null } },
+          ],
         },
-        attributes: ['id', 'status', 'status_updated_by_name'],
+        attributes: ['id', 'status', 'status_updated_by', 'status_updated_by_name'],
       });
+      const missingIds = [...new Set(legacy.filter((l) => !l.status_updated_by_name && l.status_updated_by).map((l) => l.status_updated_by))];
+      const nameById = {};
+      if (missingIds.length) {
+        const { User } = require('../models');
+        for (const u of await User.findAll({ where: { id: missingIds }, attributes: ['id', 'name', 'phone'] })) {
+          nameById[u.id] = u.name || u.phone;
+        }
+      }
       for (const l of legacy) {
-        const n = l.status_updated_by_name;
+        const n = l.status_updated_by_name || nameById[l.status_updated_by];
+        if (!n) continue;
         const p = per[n] || (per[n] = { name: n, actions: 0, updates: 0, assigns: 0, lead_ids: new Set(), follow_ups_set: 0, statuses: {}, outcome_sets: {} });
         p.actions += 1;
         p.updates += 1;
