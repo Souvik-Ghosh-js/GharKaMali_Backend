@@ -1551,12 +1551,19 @@ router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, 
     const per = {};
     for (const a of activities) {
       const n = a.user_name || 'Unknown';
-      const p = per[n] || (per[n] = { name: n, actions: 0, updates: 0, assigns: 0, lead_ids: new Set(), follow_ups_set: 0, statuses: {} });
+      const p = per[n] || (per[n] = { name: n, actions: 0, updates: 0, assigns: 0, lead_ids: new Set(), follow_ups_set: 0, statuses: {}, outcome_sets: {} });
       p.actions += 1;
       if (a.action === 'assign') p.assigns += 1; else p.updates += 1;
       p.lead_ids.add(a.lead_id);
       if (a.follow_up_on) p.follow_ups_set += 1;
-      if (a.action === 'update' && a.new_status) p.statuses[a.new_status] = (p.statuses[a.new_status] || 0) + 1;
+      if (a.action === 'update' && a.new_status) {
+        p.statuses[a.new_status] = (p.statuses[a.new_status] || 0) + 1;
+        // Unique leads this person MOVED into each status during the period —
+        // the incentive numbers: saving a lead as booked twice counts once.
+        if (a.new_status !== a.old_status) {
+          (p.outcome_sets[a.new_status] = p.outcome_sets[a.new_status] || new Set()).add(a.lead_id);
+        }
+      }
     }
     // Current portfolio (point-in-time, not range-bound): how many leads each
     // person holds right now, by status.
@@ -1577,7 +1584,13 @@ router.get('/admin/leads/report', authenticate, authorize('admin'), async (req, 
       data: {
         from, to,
         summary: Object.values(per)
-          .map((p) => ({ ...p, leads_worked: p.lead_ids.size, lead_ids: undefined }))
+          .map((p) => ({
+            ...p,
+            leads_worked: p.lead_ids.size,
+            lead_ids: undefined,
+            outcomes: Object.fromEntries(Object.entries(p.outcome_sets).map(([k, set]) => [k, set.size])),
+            outcome_sets: undefined,
+          }))
           .sort((a, b) => b.actions - a.actions),
         portfolio,
         activities: activities.map((a) => ({
