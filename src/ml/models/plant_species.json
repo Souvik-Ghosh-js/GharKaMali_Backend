@@ -1,0 +1,1811 @@
+[
+ {
+  "scientific_name": "Epipremnum aureum",
+  "common_name": "Money plant (Pothos)",
+  "local_name": "Money plant",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Dracaena trifasciata",
+  "common_name": "Snake plant",
+  "local_name": "Nag phani",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Dypsis lutescens",
+  "common_name": "Areca palm",
+  "local_name": "Areca palm",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Zamioculcas zamiifolia",
+  "common_name": "ZZ plant",
+  "local_name": "ZZ plant",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Chlorophytum comosum",
+  "common_name": "Spider plant",
+  "local_name": "Spider plant",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Spathiphyllum wallisii",
+  "common_name": "Peace lily",
+  "local_name": "Peace lily",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Aglaonema commutatum",
+  "common_name": "Aglaonema (Chinese evergreen)",
+  "local_name": "Aglaonema",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Ficus elastica",
+  "common_name": "Rubber plant",
+  "local_name": "Rubber plant",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Ficus lyrata",
+  "common_name": "Fiddle leaf fig",
+  "local_name": "Fiddle leaf fig",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ficus benjamina",
+  "common_name": "Weeping fig",
+  "local_name": "Ficus",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Monstera deliciosa",
+  "common_name": "Monstera",
+  "local_name": "Monstera",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Philodendron hederaceum",
+  "common_name": "Heartleaf philodendron",
+  "local_name": "Philodendron",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Philodendron bipinnatifidum",
+  "common_name": "Split-leaf philodendron",
+  "local_name": "Philodendron",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Syngonium podophyllum",
+  "common_name": "Syngonium (Arrowhead plant)",
+  "local_name": "Syngonium",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dieffenbachia seguine",
+  "common_name": "Dieffenbachia",
+  "local_name": "Dieffenbachia",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Dracaena fragrans",
+  "common_name": "Corn plant (Dracaena)",
+  "local_name": "Dracaena",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dracaena marginata",
+  "common_name": "Dragon tree (Dracaena marginata)",
+  "local_name": "Dracaena",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dracaena sanderiana",
+  "common_name": "Lucky bamboo",
+  "local_name": "Lucky bamboo",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dracaena reflexa",
+  "common_name": "Song of India",
+  "local_name": "Song of India",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Schefflera arboricola",
+  "common_name": "Schefflera (Umbrella plant)",
+  "local_name": "Schefflera",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Calathea orbifolia",
+  "common_name": "Calathea",
+  "local_name": "Calathea",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Goeppertia makoyana",
+  "common_name": "Peacock plant (Calathea)",
+  "local_name": "Calathea",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Maranta leuconeura",
+  "common_name": "Prayer plant",
+  "local_name": "Prayer plant",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Nephrolepis exaltata",
+  "common_name": "Boston fern",
+  "local_name": "Fern",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Asplenium nidus",
+  "common_name": "Bird's nest fern",
+  "local_name": "Fern",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Adiantum capillus-veneris",
+  "common_name": "Maidenhair fern",
+  "local_name": "Fern",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Hedera helix",
+  "common_name": "English ivy",
+  "local_name": "Ivy",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Peperomia obtusifolia",
+  "common_name": "Peperomia",
+  "local_name": "Peperomia",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Pilea peperomioides",
+  "common_name": "Chinese money plant (Pilea)",
+  "local_name": "Pilea",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Anthurium andraeanum",
+  "common_name": "Anthurium",
+  "local_name": "Anthurium",
+  "category": "flowering",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Codiaeum variegatum",
+  "common_name": "Croton",
+  "local_name": "Croton",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cordyline fruticosa",
+  "common_name": "Ti plant (Cordyline)",
+  "local_name": "Cordyline",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tradescantia zebrina",
+  "common_name": "Wandering Jew (Tradescantia)",
+  "local_name": "Tradescantia",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Tradescantia spathacea",
+  "common_name": "Rhoeo (Moses in the cradle)",
+  "local_name": "Rhoeo",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Fittonia albivenis",
+  "common_name": "Nerve plant (Fittonia)",
+  "local_name": "Fittonia",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Coleus scutellarioides",
+  "common_name": "Coleus",
+  "local_name": "Coleus",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Hoya carnosa",
+  "common_name": "Hoya (Wax plant)",
+  "local_name": "Hoya",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Aspidistra elatior",
+  "common_name": "Cast iron plant",
+  "local_name": "Aspidistra",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Rhapis excelsa",
+  "common_name": "Lady palm",
+  "local_name": "Lady palm",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Chamaedorea elegans",
+  "common_name": "Parlour palm",
+  "local_name": "Parlour palm",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Chamaedorea seifrizii",
+  "common_name": "Bamboo palm",
+  "local_name": "Bamboo palm",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Howea forsteriana",
+  "common_name": "Kentia palm",
+  "local_name": "Kentia palm",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Livistona chinensis",
+  "common_name": "Chinese fan palm",
+  "local_name": "Fan palm",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cycas revoluta",
+  "common_name": "Sago palm (Cycas)",
+  "local_name": "Cycas",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Beaucarnea recurvata",
+  "common_name": "Ponytail palm",
+  "local_name": "Ponytail palm",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Alocasia amazonica",
+  "common_name": "Alocasia (Elephant ear)",
+  "local_name": "Alocasia",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Caladium bicolor",
+  "common_name": "Caladium",
+  "local_name": "Caladium",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Begonia rex-cultorum",
+  "common_name": "Rex begonia",
+  "local_name": "Begonia",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Asparagus setaceus",
+  "common_name": "Asparagus fern",
+  "local_name": "Asparagus fern",
+  "category": "houseplant",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Asparagus densiflorus",
+  "common_name": "Foxtail asparagus fern",
+  "local_name": "Asparagus fern",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Aloe vera",
+  "common_name": "Aloe vera",
+  "local_name": "Ghritkumari",
+  "category": "succulent",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Crassula ovata",
+  "common_name": "Jade plant",
+  "local_name": "Jade plant",
+  "category": "succulent",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Portulacaria afra",
+  "common_name": "Elephant bush (Small jade)",
+  "local_name": "Jade plant",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Kalanchoe blossfeldiana",
+  "common_name": "Kalanchoe",
+  "local_name": "Kalanchoe",
+  "category": "succulent",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Kalanchoe pinnata",
+  "common_name": "Patharchatta (Air plant)",
+  "local_name": "Patharchatta",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Echeveria elegans",
+  "common_name": "Echeveria",
+  "local_name": "Echeveria",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Haworthiopsis attenuata",
+  "common_name": "Zebra haworthia",
+  "local_name": "Haworthia",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Sedum morganianum",
+  "common_name": "Burro's tail",
+  "local_name": "Sedum",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Euphorbia milii",
+  "common_name": "Crown of thorns",
+  "local_name": "Christ plant",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Euphorbia tirucalli",
+  "common_name": "Pencil cactus",
+  "local_name": "Pencil cactus",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Adenium obesum",
+  "common_name": "Desert rose (Adenium)",
+  "local_name": "Adenium",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Opuntia ficus-indica",
+  "common_name": "Prickly pear cactus",
+  "local_name": "Nagphani cactus",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Mammillaria elongata",
+  "common_name": "Mammillaria cactus",
+  "local_name": "Cactus",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Echinopsis oxygona",
+  "common_name": "Easter lily cactus",
+  "local_name": "Cactus",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Schlumbergera truncata",
+  "common_name": "Christmas cactus",
+  "local_name": "Christmas cactus",
+  "category": "succulent",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Agave americana",
+  "common_name": "Agave",
+  "local_name": "Agave",
+  "category": "succulent",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ocimum tenuiflorum",
+  "common_name": "Holy basil",
+  "local_name": "Tulsi",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ocimum basilicum",
+  "common_name": "Sweet basil",
+  "local_name": "Babui tulsi",
+  "category": "herb",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Mentha spicata",
+  "common_name": "Mint",
+  "local_name": "Pudina",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Coriandrum sativum",
+  "common_name": "Coriander",
+  "local_name": "Dhaniya",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Murraya koenigii",
+  "common_name": "Curry leaf",
+  "local_name": "Kadi patta",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cymbopogon citratus",
+  "common_name": "Lemongrass",
+  "local_name": "Gavati chai",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Plectranthus amboinicus",
+  "common_name": "Indian borage",
+  "local_name": "Ajwain patta",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Trigonella foenum-graecum",
+  "common_name": "Fenugreek",
+  "local_name": "Methi",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Azadirachta indica",
+  "common_name": "Neem",
+  "local_name": "Neem",
+  "category": "tree",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Stevia rebaudiana",
+  "common_name": "Stevia",
+  "local_name": "Meethi tulsi",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Rosmarinus officinalis",
+  "common_name": "Rosemary",
+  "local_name": "Rosemary",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Thymus vulgaris",
+  "common_name": "Thyme",
+  "local_name": "Thyme",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Origanum vulgare",
+  "common_name": "Oregano",
+  "local_name": "Oregano",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Petroselinum crispum",
+  "common_name": "Parsley",
+  "local_name": "Parsley",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Anethum graveolens",
+  "common_name": "Dill",
+  "local_name": "Suva",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Allium schoenoprasum",
+  "common_name": "Chives",
+  "local_name": "Chives",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Withania somnifera",
+  "common_name": "Ashwagandha",
+  "local_name": "Ashwagandha",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Bacopa monnieri",
+  "common_name": "Brahmi",
+  "local_name": "Brahmi",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Centella asiatica",
+  "common_name": "Gotu kola",
+  "local_name": "Mandukaparni",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tinospora cordifolia",
+  "common_name": "Giloy",
+  "local_name": "Giloy",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Andrographis paniculata",
+  "common_name": "Kalmegh",
+  "local_name": "Kalmegh",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Justicia adhatoda",
+  "common_name": "Malabar nut",
+  "local_name": "Adusa",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Piper betle",
+  "common_name": "Betel leaf",
+  "local_name": "Paan",
+  "category": "herb",
+  "crop": null
+ },
+ {
+  "scientific_name": "Zingiber officinale",
+  "common_name": "Ginger",
+  "local_name": "Adrak",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Curcuma longa",
+  "common_name": "Turmeric",
+  "local_name": "Haldi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Solanum lycopersicum",
+  "common_name": "Tomato",
+  "local_name": "Tamatar",
+  "category": "vegetable",
+  "crop": "Tomato",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Capsicum annuum",
+  "common_name": "Chilli",
+  "local_name": "Hari mirch",
+  "category": "vegetable",
+  "crop": "Pepper,_bell"
+ },
+ {
+  "scientific_name": "Capsicum annuum var. grossum",
+  "common_name": "Capsicum (Bell pepper)",
+  "local_name": "Shimla mirch",
+  "category": "vegetable",
+  "crop": "Pepper,_bell",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Solanum melongena",
+  "common_name": "Brinjal (Eggplant)",
+  "local_name": "Baingan",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Abelmoschus esculentus",
+  "common_name": "Okra (Lady finger)",
+  "local_name": "Bhindi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Solanum tuberosum",
+  "common_name": "Potato",
+  "local_name": "Aloo",
+  "category": "vegetable",
+  "crop": "Potato",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Allium cepa",
+  "common_name": "Onion",
+  "local_name": "Pyaz",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Allium sativum",
+  "common_name": "Garlic",
+  "local_name": "Lahsun",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Spinacia oleracea",
+  "common_name": "Spinach",
+  "local_name": "Palak",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Amaranthus tricolor",
+  "common_name": "Amaranth",
+  "local_name": "Chaulai / Lal saag",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Brassica juncea",
+  "common_name": "Mustard greens",
+  "local_name": "Sarson",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Brassica oleracea var. capitata",
+  "common_name": "Cabbage",
+  "local_name": "Patta gobhi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Brassica oleracea var. botrytis",
+  "common_name": "Cauliflower",
+  "local_name": "Phool gobhi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Brassica oleracea var. italica",
+  "common_name": "Broccoli",
+  "local_name": "Broccoli",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Raphanus sativus",
+  "common_name": "Radish",
+  "local_name": "Mooli",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Daucus carota",
+  "common_name": "Carrot",
+  "local_name": "Gajar",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Beta vulgaris",
+  "common_name": "Beetroot",
+  "local_name": "Chukandar",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Lactuca sativa",
+  "common_name": "Lettuce",
+  "local_name": "Salad patta",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Pisum sativum",
+  "common_name": "Pea",
+  "local_name": "Matar",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Phaseolus vulgaris",
+  "common_name": "French beans",
+  "local_name": "Beans",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Lablab purpureus",
+  "common_name": "Hyacinth bean",
+  "local_name": "Sem",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Vigna unguiculata",
+  "common_name": "Cowpea",
+  "local_name": "Lobia",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cucumis sativus",
+  "common_name": "Cucumber",
+  "local_name": "Kheera",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Lagenaria siceraria",
+  "common_name": "Bottle gourd",
+  "local_name": "Lauki",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Momordica charantia",
+  "common_name": "Bitter gourd",
+  "local_name": "Karela",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Luffa acutangula",
+  "common_name": "Ridge gourd",
+  "local_name": "Turai",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Luffa aegyptiaca",
+  "common_name": "Sponge gourd",
+  "local_name": "Gilki",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Trichosanthes cucumerina",
+  "common_name": "Snake gourd",
+  "local_name": "Chichinda",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Trichosanthes dioica",
+  "common_name": "Pointed gourd",
+  "local_name": "Parwal",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Cucurbita maxima",
+  "common_name": "Pumpkin",
+  "local_name": "Kaddu",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Cucurbita pepo",
+  "common_name": "Zucchini / Squash",
+  "local_name": "Kaddu",
+  "category": "vegetable",
+  "crop": "Squash",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Benincasa hispida",
+  "common_name": "Ash gourd",
+  "local_name": "Petha",
+  "category": "vegetable",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Citrullus lanatus",
+  "common_name": "Watermelon",
+  "local_name": "Tarbooz",
+  "category": "fruit",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Cucumis melo",
+  "common_name": "Muskmelon",
+  "local_name": "Kharbooza",
+  "category": "fruit",
+  "crop": "Squash"
+ },
+ {
+  "scientific_name": "Ipomoea batatas",
+  "common_name": "Sweet potato",
+  "local_name": "Shakarkandi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Colocasia esculenta",
+  "common_name": "Taro",
+  "local_name": "Arbi",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Moringa oleifera",
+  "common_name": "Drumstick tree",
+  "local_name": "Sahjan",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Basella alba",
+  "common_name": "Malabar spinach",
+  "local_name": "Poi saag",
+  "category": "vegetable",
+  "crop": null
+ },
+ {
+  "scientific_name": "Mangifera indica",
+  "common_name": "Mango",
+  "local_name": "Aam",
+  "category": "fruit",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Psidium guajava",
+  "common_name": "Guava",
+  "local_name": "Amrood",
+  "category": "fruit",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Citrus limon",
+  "common_name": "Lemon",
+  "local_name": "Nimbu",
+  "category": "fruit",
+  "crop": "Orange",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Citrus aurantiifolia",
+  "common_name": "Lime",
+  "local_name": "Kagzi nimbu",
+  "category": "fruit",
+  "crop": "Orange"
+ },
+ {
+  "scientific_name": "Citrus reticulata",
+  "common_name": "Mandarin orange",
+  "local_name": "Santra",
+  "category": "fruit",
+  "crop": "Orange"
+ },
+ {
+  "scientific_name": "Citrus sinensis",
+  "common_name": "Sweet orange",
+  "local_name": "Mosambi",
+  "category": "fruit",
+  "crop": "Orange"
+ },
+ {
+  "scientific_name": "Citrus maxima",
+  "common_name": "Pomelo",
+  "local_name": "Chakotra",
+  "category": "fruit",
+  "crop": "Orange"
+ },
+ {
+  "scientific_name": "Carica papaya",
+  "common_name": "Papaya",
+  "local_name": "Papita",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Musa acuminata",
+  "common_name": "Banana",
+  "local_name": "Kela",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Punica granatum",
+  "common_name": "Pomegranate",
+  "local_name": "Anar",
+  "category": "fruit",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Artocarpus heterophyllus",
+  "common_name": "Jackfruit",
+  "local_name": "Kathal",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Annona squamosa",
+  "common_name": "Custard apple",
+  "local_name": "Sitaphal",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Syzygium cumini",
+  "common_name": "Jamun",
+  "local_name": "Jamun",
+  "category": "fruit",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Phyllanthus emblica",
+  "common_name": "Indian gooseberry",
+  "local_name": "Amla",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ziziphus mauritiana",
+  "common_name": "Indian jujube",
+  "local_name": "Ber",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Manilkara zapota",
+  "common_name": "Sapota (Chikoo)",
+  "local_name": "Chikoo",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tamarindus indica",
+  "common_name": "Tamarind",
+  "local_name": "Imli",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cocos nucifera",
+  "common_name": "Coconut palm",
+  "local_name": "Nariyal",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Areca catechu",
+  "common_name": "Betel nut palm",
+  "local_name": "Supari",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ficus carica",
+  "common_name": "Fig",
+  "local_name": "Anjeer",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Morus alba",
+  "common_name": "Mulberry",
+  "local_name": "Shahtoot",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Vitis vinifera",
+  "common_name": "Grape",
+  "local_name": "Angoor",
+  "category": "fruit",
+  "crop": "Grape",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Fragaria × ananassa",
+  "common_name": "Strawberry",
+  "local_name": "Strawberry",
+  "category": "fruit",
+  "crop": "Strawberry",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Malus domestica",
+  "common_name": "Apple",
+  "local_name": "Seb",
+  "category": "fruit",
+  "crop": "Apple",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Prunus persica",
+  "common_name": "Peach",
+  "local_name": "Aadu",
+  "category": "fruit",
+  "crop": "Peach",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Prunus avium",
+  "common_name": "Cherry",
+  "local_name": "Cherry",
+  "category": "fruit",
+  "crop": "Cherry_(including_sour)",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Ananas comosus",
+  "common_name": "Pineapple",
+  "local_name": "Ananas",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Averrhoa carambola",
+  "common_name": "Star fruit",
+  "local_name": "Kamrakh",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Litchi chinensis",
+  "common_name": "Litchi",
+  "local_name": "Litchi",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Persea americana",
+  "common_name": "Avocado",
+  "local_name": "Avocado",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Hylocereus undatus",
+  "common_name": "Dragon fruit",
+  "local_name": "Dragon fruit",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Passiflora edulis",
+  "common_name": "Passion fruit",
+  "local_name": "Passion fruit",
+  "category": "fruit",
+  "crop": null
+ },
+ {
+  "scientific_name": "Rubus idaeus",
+  "common_name": "Raspberry",
+  "local_name": "Raspberry",
+  "category": "fruit",
+  "crop": "Raspberry",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Vaccinium corymbosum",
+  "common_name": "Blueberry",
+  "local_name": "Blueberry",
+  "category": "fruit",
+  "crop": "Blueberry",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Rosa chinensis",
+  "common_name": "Rose",
+  "local_name": "Gulab",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Hibiscus rosa-sinensis",
+  "common_name": "Hibiscus",
+  "local_name": "Gudhal",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Jasminum sambac",
+  "common_name": "Arabian jasmine (Mogra)",
+  "local_name": "Mogra",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Jasminum grandiflorum",
+  "common_name": "Spanish jasmine",
+  "local_name": "Chameli",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tagetes erecta",
+  "common_name": "Marigold",
+  "local_name": "Genda",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Bougainvillea glabra",
+  "common_name": "Bougainvillea",
+  "local_name": "Bougainvillea",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Nerium oleander",
+  "common_name": "Oleander",
+  "local_name": "Kaner",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cascabela thevetia",
+  "common_name": "Yellow oleander",
+  "local_name": "Peeli kaner",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Plumeria rubra",
+  "common_name": "Frangipani",
+  "local_name": "Champa",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ixora coccinea",
+  "common_name": "Ixora",
+  "local_name": "Rugmini",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tabernaemontana divaricata",
+  "common_name": "Crape jasmine",
+  "local_name": "Chandni",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Catharanthus roseus",
+  "common_name": "Periwinkle",
+  "local_name": "Sadabahar",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Gardenia jasminoides",
+  "common_name": "Gardenia",
+  "local_name": "Gandhraj",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Lantana camara",
+  "common_name": "Lantana",
+  "local_name": "Lantana",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Chrysanthemum morifolium",
+  "common_name": "Chrysanthemum",
+  "local_name": "Guldaudi",
+  "category": "flowering",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Dahlia pinnata",
+  "common_name": "Dahlia",
+  "local_name": "Dahlia",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Helianthus annuus",
+  "common_name": "Sunflower",
+  "local_name": "Surajmukhi",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Zinnia elegans",
+  "common_name": "Zinnia",
+  "local_name": "Zinnia",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cosmos bipinnatus",
+  "common_name": "Cosmos",
+  "local_name": "Cosmos",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Petunia × atkinsiana",
+  "common_name": "Petunia",
+  "local_name": "Petunia",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dianthus chinensis",
+  "common_name": "Dianthus",
+  "local_name": "Dianthus",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Celosia argentea",
+  "common_name": "Celosia (Cockscomb)",
+  "local_name": "Murga phool",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Gomphrena globosa",
+  "common_name": "Globe amaranth",
+  "local_name": "Gul makhmal",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Portulaca grandiflora",
+  "common_name": "Moss rose (Portulaca)",
+  "local_name": "Nau baje",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Impatiens balsamina",
+  "common_name": "Balsam",
+  "local_name": "Gulmehendi",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Pentas lanceolata",
+  "common_name": "Pentas",
+  "local_name": "Pentas",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Gerbera jamesonii",
+  "common_name": "Gerbera",
+  "local_name": "Gerbera",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Calendula officinalis",
+  "common_name": "Calendula",
+  "local_name": "Calendula",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tropaeolum majus",
+  "common_name": "Nasturtium",
+  "local_name": "Nasturtium",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Viola × wittrockiana",
+  "common_name": "Pansy",
+  "local_name": "Pansy",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Antirrhinum majus",
+  "common_name": "Snapdragon",
+  "local_name": "Snapdragon",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Salvia splendens",
+  "common_name": "Scarlet sage (Salvia)",
+  "local_name": "Salvia",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Lilium candidum",
+  "common_name": "Lily",
+  "local_name": "Lily",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Hippeastrum puniceum",
+  "common_name": "Amaryllis",
+  "local_name": "Amaryllis",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Canna indica",
+  "common_name": "Canna",
+  "local_name": "Canna",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Polianthes tuberosa",
+  "common_name": "Tuberose",
+  "local_name": "Rajnigandha",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Nelumbo nucifera",
+  "common_name": "Lotus",
+  "local_name": "Kamal",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Nymphaea nouchali",
+  "common_name": "Water lily",
+  "local_name": "Kumudini",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Allamanda cathartica",
+  "common_name": "Allamanda",
+  "local_name": "Allamanda",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Thunbergia grandiflora",
+  "common_name": "Bengal clock vine",
+  "local_name": "Neel lata",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Combretum indicum",
+  "common_name": "Rangoon creeper",
+  "local_name": "Madhumalti",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Clitoria ternatea",
+  "common_name": "Butterfly pea",
+  "local_name": "Aparajita",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ipomoea quamoclit",
+  "common_name": "Cypress vine",
+  "local_name": "Kamlata",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Nyctanthes arbor-tristis",
+  "common_name": "Night jasmine",
+  "local_name": "Parijat / Harsingar",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cestrum nocturnum",
+  "common_name": "Night-blooming jasmine",
+  "local_name": "Raat ki rani",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Michelia champaca",
+  "common_name": "Champak",
+  "local_name": "Sone champa",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Tecoma stans",
+  "common_name": "Yellow bells",
+  "local_name": "Tecoma",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Duranta erecta",
+  "common_name": "Duranta",
+  "local_name": "Duranta",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Murraya paniculata",
+  "common_name": "Orange jasmine",
+  "local_name": "Kamini",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Lagerstroemia indica",
+  "common_name": "Crape myrtle",
+  "local_name": "Saoni",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Calotropis gigantea",
+  "common_name": "Crown flower",
+  "local_name": "Aak / Madar",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Dendrobium nobile",
+  "common_name": "Dendrobium orchid",
+  "local_name": "Orchid",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Phalaenopsis amabilis",
+  "common_name": "Moth orchid",
+  "local_name": "Orchid",
+  "category": "flowering",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Saintpaulia ionantha",
+  "common_name": "African violet",
+  "local_name": "African violet",
+  "category": "flowering",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Euphorbia pulcherrima",
+  "common_name": "Poinsettia",
+  "local_name": "Poinsettia",
+  "category": "flowering",
+  "crop": null,
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Pelargonium hortorum",
+  "common_name": "Geranium",
+  "local_name": "Geranium",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Bambusa vulgaris",
+  "common_name": "Bamboo",
+  "local_name": "Baans",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ficus religiosa",
+  "common_name": "Peepal",
+  "local_name": "Peepal",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ficus benghalensis",
+  "common_name": "Banyan",
+  "local_name": "Bargad",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Saraca asoca",
+  "common_name": "Ashoka tree",
+  "local_name": "Ashok",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Polyalthia longifolia",
+  "common_name": "False ashoka",
+  "local_name": "Ashok (Polyalthia)",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Delonix regia",
+  "common_name": "Gulmohar",
+  "local_name": "Gulmohar",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cassia fistula",
+  "common_name": "Golden shower tree",
+  "local_name": "Amaltas",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Bauhinia variegata",
+  "common_name": "Orchid tree",
+  "local_name": "Kachnar",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Thuja occidentalis",
+  "common_name": "Thuja",
+  "local_name": "Morpankhi",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Platycladus orientalis",
+  "common_name": "Oriental arborvitae",
+  "local_name": "Morpankhi",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Araucaria heterophylla",
+  "common_name": "Norfolk Island pine",
+  "local_name": "Araucaria",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ficus microcarpa",
+  "common_name": "Ficus bonsai (Chinese banyan)",
+  "local_name": "Ficus",
+  "category": "tree",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ruellia simplex",
+  "common_name": "Mexican petunia",
+  "local_name": "Ruellia",
+  "category": "flowering",
+  "crop": null
+ },
+ {
+  "scientific_name": "Acalypha wilkesiana",
+  "common_name": "Copperleaf (Acalypha)",
+  "local_name": "Acalypha",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Pedilanthus tithymaloides",
+  "common_name": "Devil's backbone",
+  "local_name": "Pedilanthus",
+  "category": "houseplant",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cynodon dactylon",
+  "common_name": "Bermuda grass (Doob)",
+  "local_name": "Doob ghaas",
+  "category": "lawn",
+  "crop": null
+ },
+ {
+  "scientific_name": "Zoysia japonica",
+  "common_name": "Zoysia grass",
+  "local_name": "Korean grass",
+  "category": "lawn",
+  "crop": null
+ },
+ {
+  "scientific_name": "Axonopus compressus",
+  "common_name": "Carpet grass",
+  "local_name": "Mexican grass",
+  "category": "lawn",
+  "crop": null
+ },
+ {
+  "scientific_name": "Oryza sativa",
+  "common_name": "Rice",
+  "local_name": "Dhaan",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Triticum aestivum",
+  "common_name": "Wheat",
+  "local_name": "Gehun",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Zea mays",
+  "common_name": "Maize (Corn)",
+  "local_name": "Makka / Bhutta",
+  "category": "field_crop",
+  "crop": "Corn_(maize)",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Glycine max",
+  "common_name": "Soybean",
+  "local_name": "Soyabean",
+  "category": "field_crop",
+  "crop": "Soybean",
+  "photo_examples": 25
+ },
+ {
+  "scientific_name": "Arachis hypogaea",
+  "common_name": "Groundnut",
+  "local_name": "Moongphali",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Saccharum officinarum",
+  "common_name": "Sugarcane",
+  "local_name": "Ganna",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Gossypium hirsutum",
+  "common_name": "Cotton",
+  "local_name": "Kapas",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cajanus cajan",
+  "common_name": "Pigeon pea",
+  "local_name": "Arhar / Toor",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Cicer arietinum",
+  "common_name": "Chickpea",
+  "local_name": "Chana",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Vigna radiata",
+  "common_name": "Mung bean",
+  "local_name": "Moong",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Sorghum bicolor",
+  "common_name": "Sorghum",
+  "local_name": "Jowar",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Pennisetum glaucum",
+  "common_name": "Pearl millet",
+  "local_name": "Bajra",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Sesamum indicum",
+  "common_name": "Sesame",
+  "local_name": "Til",
+  "category": "field_crop",
+  "crop": null
+ },
+ {
+  "scientific_name": "Ricinus communis",
+  "common_name": "Castor",
+  "local_name": "Arandi",
+  "category": "field_crop",
+  "crop": null
+ }
+]

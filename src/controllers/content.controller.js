@@ -24,27 +24,45 @@ exports.identifyPlant = async (req, res) => {
       confidence_score: 0
     };
 
-    // --- NEW: Local AI Identification (No Key) ---
-    const aiService = require('../services/ai.service');
+    let extra = {};
+    let scanned = false;
     try {
-      const result = await aiService.identify(req.file.path);
+      const r = await require('../services/plantScan.service').scan(req.file.path);
+      scanned = true;
+      const care = r.care || {};
+      const top = r.plant || r.plant_suggestions?.[0];
       plantData = {
-        ...plantData, // Keep defaults for missing fields
-        ...result,
-        scientific_name: result.scientific_name,
-        confidence_score: result.confidence_score
+        plant_name: r.status === 'not_a_leaf' ? 'Not a plant' : (r.plant?.common_name || (top ? `Possibly ${top.common_name}` : 'Unknown Plant')),
+        scientific_name: top?.scientific_name || '',
+        description: r.symptoms || r.message || '',
+        care_instructions: { watering: care.watering, sunlight: care.sunlight, soil: care.soil, fertilizer: care.fertilizer },
+        watering_schedule: (care.watering || '').slice(0, 200),
+        fertilizer_tips: care.fertilizer || '',
+        sunlight_requirement: (care.sunlight || '').slice(0, 100),
+        confidence_score: top?.confidence ?? 0,
       };
-    } catch (aiErr) {
-      console.error('[AI System Error]', aiErr.message);
-      // Fallback: If AI fails, provide a smart mock for demo instead of 'Unknown'
-      plantData.description = "Identification in progress. We're analyzing the unique patterns of your plant's leaves.";
+      extra = { disease_name: r.disease || null, health_status: healthStatus(r), raw_response: r };
+    } catch (err) {
+      console.error('[plant identify] offline scanner failed:', err.message);
     }
 
-    const record = await PlantIdentification.create({ 
-      user_id: req.user.id, 
+    // Old colour-matching identifier, only if the scanner models can't load.
+    if (!scanned) {
+      try {
+        const result = await require('../services/ai.service').identify(req.file.path);
+        plantData = { ...plantData, ...result, scientific_name: result.scientific_name, confidence_score: result.confidence_score };
+      } catch (aiErr) {
+        console.error('[AI System Error]', aiErr.message);
+        plantData.description = "Identification in progress. We're analyzing the unique patterns of your plant's leaves.";
+      }
+    }
+
+    const record = await PlantIdentification.create({
+      user_id: req.user.id,
       geofence_id: req.body.geofence_id || null,
-      image_url: imageUrl, 
-      ...plantData 
+      image_url: imageUrl,
+      ...plantData,
+      ...extra,
     });
     res.json({ success: true, data: record });
   } catch (err) {
@@ -52,32 +70,47 @@ exports.identifyPlant = async (req, res) => {
   }
 };
 
-// ── LEAF DISEASE SCANNER ──────────────────────────────────────────────────────
+// ── PLANT SCANNER (plant ID + disease, leaf or whole plant; fully offline) ───
+function healthStatus(r) {
+  if (r.status === 'not_a_leaf') return 'not_a_leaf';
+  if (r.status === 'uncertain') return 'uncertain';
+  return r.is_healthy ? 'healthy' : 'diseased';
+}
+
+// Offline plant ID + health (plantScan); the old leaf-only model if it can't load.
+async function scanPlant(req) {
+  try {
+    return await require('../services/plantScan.service').scan(req.file.path, { crop: req.body.crop });
+  } catch (err) {
+    console.error('[plant scan] offline scanner failed, using leaf model:', err.message);
+  }
+  return { engine: 'leaf_model', ...(await require('../services/plantDisease.service').diagnose(req.file.path, { crop: req.body.crop })) };
+}
+
 exports.getDiagnoseCrops = (req, res) => {
   res.json({ success: true, data: require('../services/plantDisease.service').supportedCrops() });
 };
 
 exports.diagnosePlant = async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'Please upload a photo of the leaf' });
+    if (!req.file) return res.status(400).json({ success: false, message: 'Please upload a photo of the plant or leaf' });
     let result;
     try {
-      result = await require('../services/plantDisease.service').diagnose(req.file.path, { crop: req.body.crop });
+      result = await scanPlant(req);
     } catch (err) {
       console.error('[plant diagnose]', err);
-      return res.status(503).json({ success: false, message: 'Leaf scanner is not available right now. Please try again later.' });
+      return res.status(503).json({ success: false, message: 'Plant scanner is not available right now. Please try again later.' });
     }
 
     const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
-    const health_status = result.status === 'not_a_leaf' ? 'not_a_leaf'
-      : result.status === 'uncertain' ? 'uncertain'
-      : result.is_healthy ? 'healthy' : 'diseased';
+    const health_status = healthStatus(result);
     const record = await PlantIdentification.create({
       user_id: req.user.id,
       geofence_id: req.body.geofence_id || null,
       image_url: `${baseUrl}/uploads/plants/${req.file.filename}`,
       scan_type: 'diagnose',
       plant_name: result.crop?.name || 'Unknown plant',
+      scientific_name: result.plant?.scientific_name || null,
       disease_name: result.disease || null,
       health_status,
       description: result.symptoms || result.message || null,

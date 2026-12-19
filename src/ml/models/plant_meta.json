@@ -1,0 +1,45 @@
+{
+ "size": 224,
+ "mean": [
+  0.48145466,
+  0.4578275,
+  0.40821073
+ ],
+ "std": [
+  0.26862954,
+  0.26130258,
+  0.27577711
+ ],
+ "dim": 512,
+ "logit_scale": 100.00000762939453,
+ "negatives": 26,
+ "version": "bioclip-vitb16-int8",
+ "eval": {
+  "note": "measured through the Node (sharp) preprocessing used in production",
+  "heldout_photos_plant_top1": 0.885,
+  "heldout_photos_plant_top3": 0.978,
+  "heldout_photos_species": 39,
+  "plantdoc_test_plant_top1": 0.792,
+  "plantdoc_test_plant_top3": 0.97,
+  "plantdoc_test_symptom_group_acc": 0.86,
+  "plantdoc_test_healthy_vs_problem_acc": 0.953,
+  "not_plant_min_sim_0.40": {
+   "non_plants_rejected": 0.825,
+   "plants_wrongly_rejected": 0.011
+  },
+  "plant_sure_0.70": {
+   "share_named": 0.94,
+   "correct_when_named": 0.878
+  }
+ },
+ "sources": {
+  "encoder": "imageomics/bioclip (MIT)",
+  "photos": [
+   "PlantDoc (CC BY 4.0)",
+   "kakasher/house-plant-species (CC BY 3.0)",
+   "poojan-s/medicinal-leaf-classification-dataset (MIT)",
+   "avaishnav/Indian-plant-leaves-species (Apache 2.0)"
+  ],
+  "taxonomy": "GBIF"
+ }
+}

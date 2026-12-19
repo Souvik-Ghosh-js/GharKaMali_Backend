@@ -24,7 +24,8 @@ async function load() {
   if (state) return state;
   const ort = require('onnxruntime-node');
   const labels = JSON.parse(fs.readFileSync(path.join(MODEL_DIR, 'labels.json'), 'utf8'));
-  const session = await ort.InferenceSession.create(path.join(MODEL_DIR, 'leaf_disease.onnx'), { intraOpNumThreads: 2 });
+  const session = await ort.InferenceSession.create(path.join(MODEL_DIR, 'leaf_disease.onnx'),
+    { intraOpNumThreads: 2, enableCpuMemArena: false, enableMemPattern: false });
   const stat = fs.statSync(path.join(MODEL_DIR, 'leaf_disease.onnx'));
   state = { ort, session, labels, version: `effb0-${stat.mtime.toISOString().slice(0, 10)}` };
   return state;
