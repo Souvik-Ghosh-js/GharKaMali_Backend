@@ -122,12 +122,12 @@ router.get('/admin/panel-users', authorize('admin'), async (req, res) => {
         'suspended_at', 'suspended_reason', 'totp_enabled', 'invite_expires_at', 'password_changed_at', 'password'],
       order: [['role', 'ASC'], ['name', 'ASC']],
     });
-    // account_status: active | suspended | inactive | invited (no password yet).
+    // account_status: active | suspended | inactive | no_password (Super Admin must set one).
     res.json({
       success: true,
       data: users.map((u) => {
         const d = u.toJSON();
-        d.account_status = !d.is_active ? 'inactive' : d.suspended_at ? 'suspended' : (!d.password && d.invite_expires_at) ? 'invited' : 'active';
+        d.account_status = !d.is_active ? 'inactive' : d.suspended_at ? 'suspended' : !d.password ? 'no_password' : 'active';
         delete d.password;
         return d;
       }),
@@ -661,6 +661,8 @@ router.get('/admin/bookings', authenticate, authorize('admin', 'supervisor'), ad
 router.get('/admin/bookings/:id', authenticate, authorize('admin', 'supervisor'), scope.guardEntity('booking'), bookingCtrl.getBookingDetail);
 router.get('/admin/subscriptions', authenticate, authorize('admin'), subscriptionCtrl.getAllSubscriptions);
 router.get('/admin/customers', authenticate, authorize('admin'), adminCtrl.getCustomers);
+router.patch('/admin/customers/:id', authenticate, authorize('admin'), adminCtrl.updateCustomer);
+router.delete('/admin/customers/:id', authenticate, authorize('admin'), adminCtrl.deleteCustomer);
 
 // ── INVOICES (admin downloadable PDF tax invoices) ──────────────────────────────
 const { streamInvoice } = require('../services/invoice.service');

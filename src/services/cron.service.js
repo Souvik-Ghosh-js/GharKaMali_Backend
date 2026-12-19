@@ -363,6 +363,16 @@ cron.schedule('*/5 * * * *', async () => {
   } catch (err) { console.error('[CRON] Tip expiry error:', err.message); }
 }, { timezone: 'Asia/Kolkata' });
 
+// ── Unpaid online one-time bookings: cancel after 30 min — every 5 min ──────
+// (founder ruling 19 Dec 2026; re-checked with Razorpay first, a late payment
+// reopens the booking — see payment.controller expireUnpaidBookings).
+cron.schedule('*/5 * * * *', async () => {
+  try {
+    const r = await require('../controllers/payment.controller').expireUnpaidBookings();
+    if (r.expired || r.recovered) console.log(`[CRON] Unpaid bookings: ${r.expired} expired, ${r.recovered} recovered from gateway`);
+  } catch (err) { console.error('[CRON] Unpaid booking expiry error:', err.message); }
+}, { timezone: 'Asia/Kolkata' });
+
 // ── Gardener exits due today → EXITED, offers revoked, jobs re-dispatched
 // (policy §3 / 11.3) — daily 00:20 IST, again 09:05 in case of downtime.
 cron.schedule('20 0 * * *', async () => {

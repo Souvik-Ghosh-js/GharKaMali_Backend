@@ -31,6 +31,9 @@ const User = sequelize.define('User', {
   // TOTP 2FA (RFC 6238). Secret stored AES-GCM encrypted (services/totp.service).
   totp_secret: { type: DataTypes.STRING(255) },
   totp_enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  // Set when an admin deletes a customer who has history (bookings, payments…):
+  // the row stays for invoices, deactivated and with the phone freed.
+  removed_at: { type: DataTypes.DATE },
   is_approved: { type: DataTypes.BOOLEAN, defaultValue: false },
   profile_image: { type: DataTypes.STRING(500) },
   fcm_token: { type: DataTypes.STRING(500) },

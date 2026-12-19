@@ -56,6 +56,7 @@ const setting = (key) => async () => plain(await model('SystemSetting').findOne(
 
 const SNAPSHOT_RULES = [
   { re: /^\/admin\/panel-users\/(\d+)(?:\/(?:suspend|unsuspend|reactivate|2fa\/reset|invite))?$/, methods: ['PATCH', 'POST', 'DELETE'], load: byPk('User', USER_SAFE) },
+  { re: /^\/admin\/customers\/(\d+)$/, methods: ['PATCH', 'DELETE'], load: byPk('User', USER_SAFE) },
   {
     re: /^\/admin\/gardeners\/(\d+)(?:\/(?:toggle|engagement))?$/,
     load: async (m) => {

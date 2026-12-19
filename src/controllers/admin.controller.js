@@ -894,8 +894,11 @@ exports.getRewardPenalties = async (req, res) => {
 // ── CUSTOMERS ─────────────────────────────────────────────────────────────────
 exports.getCustomers = async (req, res) => {
   try {
-    const { page = 1, limit = 20, search, city } = req.query;
-    const where = { role: 'customer', ...dateRangeWhere(req.query) };
+    const { page = 1, limit = 20, search, city, status } = req.query;
+    // Removed customers (kept only for invoice history) never show in the list.
+    const where = { role: 'customer', removed_at: null, ...dateRangeWhere(req.query) };
+    if (status === 'blocked') where.is_active = false;
+    else if (status === 'active') where.is_active = true;
     if (search) {
       where[Op.or] = [
         { name: { [Op.like]: `%${search}%` } },
@@ -928,6 +931,112 @@ exports.getCustomers = async (req, res) => {
       subQuery: false
     });
     res.json({ success: true, data: { customers: rows, total: count, page: parseInt(page), pages: Math.ceil(count / limit) } });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ── CUSTOMER MANAGEMENT ──────────────────────────────────────────────────────
+// PATCH /admin/customers/:id { name?, email?, address?, city?, state?, pincode?, is_active? }
+// is_active=false blocks the account: signed out at once, OTP sign-in refused.
+exports.updateCustomer = async (req, res) => {
+  try {
+    const user = await User.findOne({ where: { id: req.params.id, role: 'customer', removed_at: null } });
+    if (!user) return res.status(404).json({ success: false, message: 'Customer not found' });
+    const b = req.body || {};
+    const patch = {};
+    if (b.name !== undefined) {
+      const name = String(b.name || '').trim();
+      if (name.length < 2) return res.status(400).json({ success: false, message: 'Name must be at least 2 characters' });
+      patch.name = name.slice(0, 100);
+    }
+    if (b.email !== undefined) {
+      const email = String(b.email || '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, message: 'Enter a valid email address' });
+      if (email && await User.findOne({ where: { email, id: { [Op.ne]: user.id } }, attributes: ['id'] })) {
+        return res.status(409).json({ success: false, message: 'That email is already used by another account' });
+      }
+      patch.email = email ? email.slice(0, 100) : null;
+    }
+    for (const k of ['address', 'city', 'state']) if (b[k] !== undefined) patch[k] = b[k] ? String(b[k]).trim().slice(0, k === 'address' ? 1000 : 100) : null;
+    if (b.pincode !== undefined) {
+      const pin = String(b.pincode || '').trim();
+      if (pin && !/^\d{6}$/.test(pin)) return res.status(400).json({ success: false, message: 'Pincode must be 6 digits' });
+      patch.pincode = pin || null;
+    }
+    if (b.is_active !== undefined) {
+      patch.is_active = !!b.is_active;
+      if (!patch.is_active && user.is_active) {
+        patch.token_version = (user.token_version || 0) + 1; // signed out everywhere
+        patch.fcm_token = null;
+      }
+    }
+    await user.update(patch);
+    const data = user.toJSON();
+    for (const k of ['password', 'otp', 'otp_expires_at', 'totp_secret', 'invite_token_hash']) delete data[k];
+    res.json({
+      success: true,
+      message: b.is_active === false ? `${user.name} is blocked and signed out` : b.is_active === true ? `${user.name} can sign in again` : 'Customer updated',
+      data,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// DELETE /admin/customers/:id — same safety model as deleting a gardener:
+// refused while the customer has an open booking or a live plan; a customer
+// with any history (bookings, plans, orders, payments, wallet, tips,
+// complaints, invoices) is REMOVED instead — deactivated, signed out, email
+// cleared and phone freed (the number can sign up fresh), name kept on past
+// invoices; one with no history at all is deleted outright.
+exports.deleteCustomer = async (req, res) => {
+  try {
+    const M = require('../models');
+    const id = parseInt(req.params.id) || 0;
+    const user = await User.findOne({ where: { id, role: 'customer', removed_at: null } });
+    if (!user) return res.status(404).json({ success: false, message: 'Customer not found' });
+
+    const openBookings = await Booking.count({ where: { customer_id: id, status: { [Op.notIn]: ['completed', 'cancelled', 'failed', 'customer_no_show'] } } });
+    const livePlans = await M.Subscription.count({ where: { customer_id: id, status: { [Op.in]: ['active', 'paused'] } } });
+    if (openBookings || livePlans) {
+      const parts = [openBookings ? `${openBookings} open booking(s)` : null, livePlans ? `${livePlans} active plan(s)` : null].filter(Boolean).join(' and ');
+      return res.status(400).json({ success: false, message: `${user.name} has ${parts}. Cancel or complete them first, then delete.` });
+    }
+
+    const count = (model, where) => (M[model] ? M[model].count({ where }).catch(() => 0) : 0);
+    const history = (await Promise.all([
+      count('Booking', { customer_id: id }), count('Subscription', { customer_id: id }), count('Order', { customer_id: id }),
+      count('Payment', { user_id: id }), count('WalletCredit', { user_id: id }), count('WalletDebit', { user_id: id }),
+      count('Tip', { customer_id: id }), count('Complaint', { customer_id: id }), count('Review', { customer_id: id }),
+      count('ManualInvoice', { customer_id: id }), count('CustomerRequest', { customer_id: id }),
+    ])).reduce((a, n) => a + n, 0);
+
+    const removeKeepHistory = async () => {
+      await user.update({
+        is_active: false, removed_at: new Date(), token_version: (user.token_version || 0) + 1,
+        phone: `X${user.id}_${user.phone}`.slice(0, 15), email: null, fcm_token: null, otp: null,
+      });
+      return res.json({
+        success: true, removed: true,
+        message: `${user.name} has past bookings or payments, so the account was removed and signed out but kept on old invoices. Their phone number is free to sign up again.`,
+      });
+    };
+    if (history) return removeKeepHistory();
+
+    try {
+      await M.sequelize.transaction(async (transaction) => {
+        for (const model of ['UserAddress', 'Wishlist', 'PlantIdentification', 'AutopayMandate']) {
+          if (M[model]) await M[model].destroy({ where: { user_id: id }, transaction });
+        }
+        if (M.Notification) await M.Notification.destroy({ where: { user_id: id }, transaction });
+        await user.destroy({ transaction });
+      });
+    } catch (e) {
+      // Referenced somewhere not counted above (FK) — keep the row, remove it.
+      return removeKeepHistory();
+    }
+    res.json({ success: true, message: `${user.name} has been permanently deleted.` });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

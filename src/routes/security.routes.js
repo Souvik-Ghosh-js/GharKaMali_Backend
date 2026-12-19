@@ -6,7 +6,6 @@
 // are exempt from the module check and enforce their own rules).
 // ─────────────────────────────────────────────────────────────────────────────
 const express = require('express');
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const router = express.Router();
@@ -24,21 +23,27 @@ const superAdminOnly = (req, res, next) => (req.user && req.user.role === 'admin
 const models = () => require('../models');
 const safeUser = (u) => {
   const d = u.toJSON ? u.toJSON() : { ...u };
+  const status = accountStatus(d); // before the password field is stripped
   for (const k of ['password', 'otp', 'otp_expires_at', 'totp_secret', 'invite_token_hash', 'fcm_token']) delete d[k];
-  d.account_status = accountStatus(d);
+  d.account_status = status;
   return d;
 };
 function accountStatus(u) {
   if (!u.is_active) return 'inactive';
   if (u.suspended_at) return 'suspended';
-  if (!u.password && u.invite_expires_at) return 'invited';
+  if (!u.password) return 'no_password';
   return 'active';
 }
 const bump = (u) => (u.token_version || 0) + 1;
 
-// ── Invite links (public side) ───────────────────────────────────────────────
-router.get('/auth/invite/:token', authCtrl.inviteInfo);
-router.post('/auth/accept-invite', authCtrl.acceptInvite);
+// ── Invite / set-password links: switched off (founder ruling, 19 Dec 2026) ──
+// The Super Admin sets every staff password directly (create / Edit on Team &
+// Roles). No link that lets someone set a password exists any more — links
+// issued before this change stop working too.
+const LINKS_OFF = 'Invite and password links are no longer used. Ask the Super Admin to set your password.';
+const linksOff = (req, res) => fail(res, 410, LINKS_OFF);
+router.get('/auth/invite/:token', linksOff);
+router.post('/auth/accept-invite', linksOff);
 
 // ── Self-service: password, 2FA, login history ──────────────────────────────
 router.post('/admin/me/password', async (req, res) => {
@@ -130,50 +135,10 @@ async function staffUser(id) {
 }
 const assignableRoles = () => ['supervisor', ...rbac.PANEL_ROLES, 'admin'];
 
-function newInvite() {
-  const token = crypto.randomBytes(32).toString('base64url');
-  const days = Math.max(1, Math.min(30, parseInt(process.env.INVITE_EXPIRY_DAYS) || 7));
-  return { token, hash: authCtrl.hashToken(token), expires: new Date(Date.now() + days * 86400000) };
-}
-const inviteUrl = (token) => `${String(process.env.ADMIN_PANEL_URL || '').replace(/\/+$/, '')}/accept-invite?token=${encodeURIComponent(token)}`;
-
-// Create an account WITHOUT a password: the invitee sets it from a one-time
-// link (the old "admin types a password" POST /admin/panel-users still works).
-router.post('/admin/panel-users/invite', superAdminOnly, async (req, res) => {
-  try {
-    await rbac.getMatrix(); // refresh custom roles
-    const { User } = models();
-    const { name, phone, email, role } = req.body || {};
-    if (!assignableRoles().includes(role)) return fail(res, 400, `role must be one of ${assignableRoles().join(', ')}`);
-    if (!name || !String(name).trim()) return fail(res, 400, 'Name is required');
-    if (!/^\d{10}$/.test(String(phone || ''))) return fail(res, 400, 'Phone must be a 10-digit mobile number (it is the login ID)');
-    const clash = await User.findOne({ where: { phone: String(phone) } });
-    if (clash) return fail(res, 409, `That phone number already belongs to ${clash.name || 'another account'} (${clash.role})`);
-    const inv = newInvite();
-    const user = await User.create({
-      name: String(name).trim().slice(0, 100), phone: String(phone),
-      email: email ? String(email).trim().slice(0, 100) : null,
-      password: null, role, is_active: true, is_approved: true,
-      invite_token_hash: inv.hash, invite_expires_at: inv.expires,
-    });
-    res.status(201).json({
-      success: true,
-      message: 'Account created. Send the invite link to the team member — it works once.',
-      data: { user: safeUser(user), invite_token: inv.token, invite_url: inviteUrl(inv.token), expires_at: inv.expires },
-    });
-  } catch (err) { fail(res, 500, err.message); }
-});
-
-// Re-issue an invite / password-set link (also a self-service reset path).
-router.post('/admin/panel-users/:id/invite', superAdminOnly, async (req, res) => {
-  try {
-    const user = await staffUser(req.params.id);
-    if (!user) return fail(res, 404, 'Staff account not found');
-    const inv = newInvite();
-    await user.update({ invite_token_hash: inv.hash, invite_expires_at: inv.expires });
-    res.json({ success: true, data: { invite_token: inv.token, invite_url: inviteUrl(inv.token), expires_at: inv.expires } });
-  } catch (err) { fail(res, 500, err.message); }
-});
+// Invite links are off: accounts are created with a password via
+// POST /admin/panel-users, and reset from Edit (PATCH with password).
+router.post('/admin/panel-users/invite', superAdminOnly, linksOff);
+router.post('/admin/panel-users/:id/invite', superAdminOnly, linksOff);
 
 router.post('/admin/panel-users/:id/suspend', superAdminOnly, async (req, res) => {
   try {

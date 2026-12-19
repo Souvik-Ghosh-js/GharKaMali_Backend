@@ -20,12 +20,29 @@ const isTestPhone = (phone) => {
 };
 const isTestLogin = (phone, otp) => isTestPhone(phone) && String(otp) === TEST_OTP();
 
+const STAFF_NUMBER_MSG = 'This number is registered to a GharKaMali staff account, so it cannot be used to sign in here. Staff sign in on the admin panel with their password. Please use a different mobile number.';
+const BLOCKED_MSG = 'This account has been deactivated. Please contact GharKaMali support.';
+// Why an OTP sign-in must be refused for this phone's account, or null.
+// Staff = any panel role (not customer / gardener).
+function otpBlockMessage(user) {
+  if (!user) return null;
+  if (user.role !== 'customer' && user.role !== 'gardener') return STAFF_NUMBER_MSG;
+  if (user.role === 'customer' && user.is_active === false) return BLOCKED_MSG;
+  return null;
+}
+
 exports.sendOtp = async (req, res) => {
   try {
     const { phone } = req.body;
     if (!phone || !/^\d{10}$/.test(phone)) {
       return res.status(400).json({ success: false, message: 'Invalid phone number' });
     }
+    // OTP sign-in is for customers and gardeners only. A number that belongs
+    // to a staff (panel) account is refused before any SMS goes out, and so is
+    // a customer account an admin has blocked.
+    const holder = await User.findOne({ where: { phone }, attributes: ['id', 'role', 'is_active'] });
+    const block = otpBlockMessage(holder);
+    if (block) return res.status(403).json({ success: false, message: block });
     // Demo gardener numbers: send nothing, create nothing — gardener-login
     // accepts the fixed demo OTP for those existing accounts.
     if (isTestPhone(phone)) {
@@ -77,9 +94,10 @@ exports.verifyOtp = async (req, res) => {
         success: false,
         message: user.role === 'gardener'
           ? 'This number is registered as a gardener. Please use the GharKaMali Gardener app.'
-          : 'This number belongs to a staff account. Please sign in on the admin panel with your password.',
+          : STAFF_NUMBER_MSG,
       });
     }
+    if (user && user.is_active === false) return res.status(403).json({ success: false, message: BLOCKED_MSG });
 
     // In static/dev mode, the configured static OTP is accepted for any phone.
     const staticMode = process.env.USE_STATIC_OTP === 'true';
@@ -263,46 +281,8 @@ exports.adminLogin = async (req, res) => {
   }
 };
 
-// ── Invite flow: the invitee sets their own password from a one-time link ────
-// GET  /auth/invite/:token            → { name, phone, role } if the link is valid
-// POST /auth/accept-invite { token, password } → sets the password, consumes the link
-const hashToken = (t) => require('crypto').createHash('sha256').update(String(t || '')).digest('hex');
-async function inviteeFor(token) {
-  if (!token || String(token).length < 20) return null;
-  const user = await User.findOne({ where: { invite_token_hash: hashToken(token) } });
-  if (!user || !user.invite_expires_at || new Date(user.invite_expires_at) < new Date()) return null;
-  return user;
-}
+// Minimum staff password length (the Super Admin sets passwords directly; invite links are off).
 exports.MIN_PANEL_PASSWORD = 8;
-exports.inviteInfo = async (req, res) => {
-  try {
-    const user = await inviteeFor(req.params.token);
-    if (!user) return res.status(404).json({ success: false, message: 'This invite link is invalid or has expired. Ask the Super Admin for a new one.' });
-    res.json({ success: true, data: { name: user.name, phone: user.phone, role: user.role, expires_at: user.invite_expires_at } });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-};
-exports.acceptInvite = async (req, res) => {
-  try {
-    const { token, password } = req.body || {};
-    const user = await inviteeFor(token);
-    if (!user) return res.status(404).json({ success: false, message: 'This invite link is invalid or has expired. Ask the Super Admin for a new one.' });
-    if (!password || String(password).length < exports.MIN_PANEL_PASSWORD || String(password).length > 128) {
-      return res.status(400).json({ success: false, message: `Password must be ${exports.MIN_PANEL_PASSWORD}–128 characters` });
-    }
-    await user.update({
-      password: await bcrypt.hash(String(password), 10),
-      invite_token_hash: null, invite_expires_at: null,
-      password_changed_at: new Date(), token_version: (user.token_version || 0) + 1,
-    });
-    await require('../services/audit.service').write({
-      actor_id: user.id, actor_name: user.name, actor_role: user.role, method: 'POST', path: '/auth/accept-invite',
-      module: 'auth', action: 'invite_accepted', entity_type: 'users', entity_id: user.id, status_code: 200, outcome: 'success',
-      ip: clientIp(req), user_agent: req.headers['user-agent'] || null,
-    });
-    res.json({ success: true, message: 'Password set. You can now sign in to the admin panel.' });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-};
-exports.hashToken = hashToken;
 
 // A phone row that only exists because /auth/send-otp was called once (an
 // unfinished customer signup) may become a gardener; anything else may not.

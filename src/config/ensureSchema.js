@@ -278,6 +278,8 @@ const STATEMENTS = [
   'ALTER TABLE users ADD COLUMN invite_expires_at DATETIME NULL',
   'ALTER TABLE users ADD COLUMN totp_secret VARCHAR(255) NULL',
   'ALTER TABLE users ADD COLUMN totp_enabled TINYINT(1) NOT NULL DEFAULT 0',
+  // Customer removed by an admin (19 Dec 2026): kept only for invoice history.
+  'ALTER TABLE users ADD COLUMN removed_at DATETIME NULL',
   // Audit rows are written after the handler with outcome + before/after.
   'ALTER TABLE audit_logs ADD COLUMN entity_type VARCHAR(40) NULL',
   'ALTER TABLE audit_logs ADD COLUMN entity_id VARCHAR(64) NULL',

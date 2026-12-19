@@ -196,6 +196,21 @@ async function fulfillEntity(type, id, opts = {}) {
     return;
   }
   if (type === 'booking') {
+    // The money arrived after the booking was voided for non-payment (checkout
+    // dismissed, or the 30-minute unpaid expiry): honour it — reopen the
+    // booking and re-claim its coupon; dispatch below finds a gardener.
+    const Op = require('sequelize').Op;
+    const voided = await Booking.findOne({ where: { id, status: 'cancelled', payment_status: { [Op.ne]: 'paid' }, cancellation_reason: PAYMENT_VOID_REASON }, attributes: ['id', 'coupon_code'] });
+    if (voided) {
+      const [reopened] = await Booking.update({ status: 'pending', cancellation_reason: null },
+        { where: { id, status: 'cancelled', cancellation_reason: PAYMENT_VOID_REASON } });
+      if (reopened && voided.coupon_code) {
+        await require('../models').sequelize.query('UPDATE coupons SET usage_count = usage_count + 1 WHERE code = :code', { replacements: { code: voided.coupon_code } }).catch(() => {});
+      }
+      if (reopened) {
+        await require('../models').BookingLog.create({ booking_id: id, event_type: 'created', actor_role: 'system', meta: { reopened: true }, description: 'Payment arrived after the booking was cancelled for non-payment, so it was reopened' }).catch(() => {});
+      }
+    }
     // Conditional flip so the verify call and the webhook (which can both
     // land) announce the booking exactly once.
     const [flipped] = await Booking.update({ payment_status: 'paid' }, { where: { id, payment_status: { [require('sequelize').Op.ne]: 'paid' } } });
@@ -269,6 +284,8 @@ async function notifyFinanceOfEntity(type, id) {
   }
 }
 
+const PAYMENT_VOID_REASON = 'Payment was not completed';
+
 // Reverse a still-unpaid entity: cancel it and undo any side-effects taken at
 // creation time (product stock, coupon redemption). Guarded so it NEVER voids an
 // entity that has already been paid/activated (race with a late webhook).
@@ -283,9 +300,12 @@ async function cancelEntity(type, id) {
     );
   };
   if (type === 'booking') {
-    // Only cancel while still unpaid; a paid booking is untouched.
+    // Only cancel while still unpaid; a paid booking is untouched. The reason
+    // marks it as voided-for-payment, so a late payment can revive it.
     const b = await Booking.findByPk(id, { attributes: ['id', 'coupon_code'] });
-    const [affected] = await Booking.update({ status: 'cancelled' }, { where: { id, payment_status: 'pending' } });
+    const [affected] = await Booking.update(
+      { status: 'cancelled', cancellation_reason: PAYMENT_VOID_REASON },
+      { where: { id, payment_status: 'pending', status: { [require('sequelize').Op.notIn]: ['cancelled', 'completed'] } } });
     if (affected) {
       await releaseCoupon(b?.coupon_code);
       await require('../services/bookingPricing.service').releaseBookingProducts(id).catch(() => {});
@@ -672,6 +692,71 @@ exports.cancelRazorpayPayment = async (req, res) => {
     }
     res.json({ success: true, message: 'Payment cancelled' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+// Unpaid online one-time bookings expire 30 minutes after creation (founder
+// ruling, 19 Dec 2026). Only bookings the customer booking flow marked
+// `expires_unpaid` at creation (customer website/app, online payment) — never
+// admin/offline, wallet, shop-cart or plan bookings, and never one that already
+// has a gardener. Each is re-checked with Razorpay first: a captured payment
+// whose webhook was missed is fulfilled instead. Otherwise the booking is
+// voided exactly like a dismissed checkout (coupon handed back, customer told);
+// a payment that still arrives later reopens it (fulfillEntity).
+const UNPAID_EXPIRY_MINUTES = 30;
+exports.expireUnpaidBookings = async () => {
+  const { Op } = require('sequelize');
+  const { BookingLog } = require('../models');
+  const now = Date.now();
+  const candidates = await Booking.findAll({
+    where: {
+      booking_type: 'ondemand', status: 'pending', payment_status: 'pending', gardener_id: null,
+      createdAt: { [Op.lt]: new Date(now - UNPAID_EXPIRY_MINUTES * 60000), [Op.gte]: new Date(now - 3 * 86400000) },
+    },
+    attributes: ['id', 'customer_id', 'createdAt'],
+    limit: 200,
+  });
+  let expired = 0, recovered = 0;
+  for (const b of candidates) {
+    try {
+      const log = await BookingLog.findOne({ where: { booking_id: b.id, event_type: 'created', actor_role: 'customer' }, order: [['id', 'ASC']] });
+      let meta = log && log.meta;
+      if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch (_) { meta = null; } }
+      if (!meta || meta.expires_unpaid !== true) continue;
+
+      // Pending gateway payments that cover this booking (single or cart).
+      const pays = await Payment.findAll({
+        where: { user_id: b.customer_id, status: 'pending', payment_method: 'razorpay', createdAt: { [Op.gte]: new Date(new Date(b.createdAt).getTime() - 60000) } },
+      });
+      const covering = pays.filter((p) => {
+        if (Number(p.booking_id) === b.id && p.type === 'booking') return true;
+        try { const n = p.notes && JSON.parse(p.notes); return !!(n && Array.isArray(n.fulfill) && n.fulfill.some((e) => e && e.type === 'booking' && Number(e.id) === b.id)); } catch (_) { return false; }
+      });
+      let captured = null, capturedPay = null;
+      if (covering.length && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+        for (const p of covering) {
+          try {
+            const r = await getRazorpay().orders.fetchPayments(p.transaction_id);
+            const hit = (r?.items || []).find((x) => x.status === 'captured');
+            if (hit) { captured = hit; capturedPay = p; break; }
+          } catch (_) { /* gateway unreachable — expire; a late webhook still reopens it */ }
+        }
+      }
+      if (captured) {
+        await fulfillPayment(capturedPay, { razorpay_order_id: capturedPay.transaction_id, razorpay_payment_id: captured.id, source: 'expiry_recheck' });
+        recovered++;
+        continue;
+      }
+      for (const p of covering) await Payment.update({ status: 'failed' }, { where: { id: p.id, status: 'pending' } });
+      const before = await Booking.findByPk(b.id, { attributes: ['status'] });
+      await cancelEntity('booking', b.id);
+      const after = await Booking.findByPk(b.id, { attributes: ['status'] });
+      if (before?.status !== 'cancelled' && after?.status === 'cancelled') {
+        expired++;
+        await BookingLog.create({ booking_id: b.id, event_type: 'cancelled', actor_role: 'system', meta: { reason: 'unpaid_expiry', minutes: UNPAID_EXPIRY_MINUTES }, description: `Cancelled: payment not completed within ${UNPAID_EXPIRY_MINUTES} minutes` }).catch(() => {});
+      }
+    } catch (e) { console.error(`[booking-expiry] booking ${b.id} failed:`, e.message); }
+  }
+  return { expired, recovered };
 };
 
 // 3) Webhook — Razorpay's authoritative server-to-server confirmation (reliable
