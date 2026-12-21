@@ -393,3 +393,25 @@ cron.schedule('0 11 * * *', async () => {
     if (r.alerted) console.log(`[CRON] Gardener grievances overdue: ${r.alerted} alerted`);
   } catch (err) { console.error('[CRON] Grievance sweep error:', err.message); }
 }, { timezone: 'Asia/Kolkata' });
+
+// ── Monthly Customer Sheet: keep the panel in step with the ops sheet — every 3 min
+cron.schedule('*/3 * * * *', async () => {
+  try { await require('./monthlySheet.service').sync(); }
+  catch (err) { console.error('[CRON] Monthly sheet sync error:', err.message); }
+}, { timezone: 'Asia/Kolkata' });
+
+// ── Monthly visits: sales-team alert 2 days and 1 day before each visit — daily 09:00 IST
+cron.schedule('0 9 * * *', async () => {
+  try {
+    const r = await require('./monthlySheet.service').sendVisitAlerts();
+    console.log('[CRON] Monthly visit alerts:', JSON.stringify(r));
+  } catch (err) { console.error('[CRON] Monthly visit alerts error:', err.message); }
+}, { timezone: 'Asia/Kolkata' });
+
+// ── Staff attendance: last month's days-present summary to the admins — 1st, 09:15 IST
+cron.schedule('15 9 1 * *', async () => {
+  try {
+    const r = await require('./staffAttendanceSummary.service').notifyLastMonth();
+    console.log('[CRON] Staff attendance summary:', JSON.stringify(r));
+  } catch (err) { console.error('[CRON] Staff attendance summary error:', err.message); }
+}, { timezone: 'Asia/Kolkata' });

@@ -2091,6 +2091,13 @@ router.get('/admin/staff-attendance', authenticate, authorize('admin'), async (r
     res.json({ success: true, data: { from, to, today, rows, users } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+// End-of-month summary: days present per staff member (?month=YYYY-MM).
+router.get('/admin/staff-attendance/summary', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const ym = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : istToday().slice(0, 7);
+    res.json({ success: true, data: await require('../services/staffAttendanceSummary.service').monthSummary(ym) });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
 // Manual entry for a user+date (e.g. someone forgot to check in).
 router.post('/admin/staff-attendance', authenticate, authorize('admin'), async (req, res) => {
   try {
@@ -2190,6 +2197,37 @@ const pickPlanFields = (body) => {
   if (out.status && !['active', 'inactive'].includes(out.status)) delete out.status;
   return out;
 };
+// Plans synced from the Monthly Customer Sheet: the sheet owns these fields
+// (a panel edit would be overwritten on the next sync), so only the panel's
+// own notes stay editable here.
+const SHEET_OWNED = ['customer_name', 'phone', 'address', 'city', 'plan_label', 'visits_per_month', 'price',
+  'payment_note', 'gardener_name', 'compost', 'compost_note', 'plan_start', 'next_visit_on', 'next_visit_note',
+  'renew_on', 'status'];
+const monthlySheet = require('../services/monthlySheet.service');
+router.get('/admin/monthly-sheet', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    res.json({ success: true, data: { config: monthlySheet.publicConfig(await monthlySheet.getConfig()), sync: monthlySheet.status() } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.put('/admin/monthly-sheet', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const config = await monthlySheet.saveConfig(req.body || {});
+    const sync = await monthlySheet.sync({ force: true });
+    res.json({ success: true, data: { config, sync: monthlySheet.status(), ok: sync.ok } });
+  } catch (err) { res.status(err.httpStatus || 500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/monthly-sheet/sync', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
+  try {
+    await monthlySheet.sync({ force: true });
+    res.json({ success: true, data: { sync: monthlySheet.status() } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+// Send today's 2-day / 1-day visit alerts now (normally the 09:00 IST cron).
+router.post('/admin/monthly-sheet/alerts', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    res.json({ success: true, data: await monthlySheet.sendVisitAlerts() });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
 // Supervisors: only plans served by a gardener in their team (matched on the
 // plan's gardener_name — offline plans carry no gardener id).
 router.get('/admin/manual-plans', authenticate, authorize('admin', 'supervisor'),
@@ -2197,11 +2235,13 @@ router.get('/admin/manual-plans', authenticate, authorize('admin', 'supervisor')
   async (req, res) => {
   try {
     const { ManualPlan, ManualPlanVisit } = require('../models');
+    // Live sheet: refresh on open (throttled to once a minute inside the service).
+    await monthlySheet.sync().catch((e) => console.error('[monthly-sheet] sync on read failed:', e.message));
     const plans = await ManualPlan.findAll({
-      include: [{ model: ManualPlanVisit, as: 'visits', attributes: ['id', 'visited_on', 'note'] }],
+      include: [{ model: ManualPlanVisit, as: 'visits', attributes: ['id', 'visited_on', 'note', 'from_sheet'] }],
       order: [['customer_name', 'ASC'], [{ model: ManualPlanVisit, as: 'visits' }, 'visited_on', 'ASC']],
     });
-    res.json({ success: true, data: plans });
+    res.json({ success: true, data: plans, sync: monthlySheet.status() });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 router.post('/admin/manual-plans', authenticate, authorize('admin', 'supervisor'), async (req, res) => {
@@ -2220,7 +2260,9 @@ router.patch('/admin/manual-plans/:id', authenticate, authorize('admin', 'superv
     const { ManualPlan } = require('../models');
     const plan = await ManualPlan.findByPk(req.params.id);
     if (!plan) return res.status(404).json({ success: false, message: 'Plan not found' });
-    await plan.update(pickPlanFields(req.body || {}));
+    const fields = pickPlanFields(req.body || {});
+    if (plan.sheet_key && plan.in_sheet !== false) for (const f of SHEET_OWNED) delete fields[f];
+    await plan.update(fields);
     res.json({ success: true, data: plan });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -2244,6 +2286,8 @@ router.post('/admin/manual-plans/:id/visits', authenticate, authorize('admin', '
       return res.status(400).json({ success: false, message: 'visited_on must be YYYY-MM-DD' });
     }
     const visit = await ManualPlanVisit.create({ plan_id: plan.id, visited_on, note: note ? String(note).slice(0, 200) : null });
+    // Sheet plans: the new visit moves the computed next-visit date.
+    if (plan.sheet_key) monthlySheet.sync({ force: true }).catch(() => {});
     res.json({ success: true, data: visit });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

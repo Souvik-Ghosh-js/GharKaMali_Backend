@@ -26,6 +26,41 @@ async function moneyFor(user, data) {
 }
 exports._stripMoney = stripMoney;
 
+// Total sales, Manual vs Online (Change Request §1.5).
+//   Online = money the customer paid through the gateway (Razorpay / autopay)
+//            for bookings, plans, shop orders and visit extras — wallet-paid
+//            parts and wallet top-ups excluded (top-ups are spent later).
+//   Manual = PAID, non-void manual invoices (cash / UPI / bank recorded by ops),
+//            whatever they created (invoice only, booking or plan).
+async function salesSplit() {
+  const now = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const monthStartIST = `${now.toISOString().slice(0, 7)}-01`;
+  const monthStart = new Date(`${monthStartIST}T00:00:00+05:30`);
+  const onlineWhere = {
+    status: 'success',
+    type: { [Op.in]: ['booking', 'subscription', 'order', 'booking_extra'] },
+    [Op.or]: [{ payment_method: null }, { payment_method: { [Op.notIn]: ['wallet', 'statement', 'cash', 'manual'] } }],
+  };
+  const manualWhere = { payment_status: 'paid', [Op.or]: [{ is_void: false }, { is_void: null }] };
+  const onlineSum = (extra = {}) => Payment.findOne({
+    attributes: [[fn('COALESCE', fn('SUM', literal('amount - COALESCE(wallet_applied, 0)')), 0), 'total'], [fn('COUNT', col('id')), 'n']],
+    where: { ...onlineWhere, ...extra }, raw: true,
+  });
+  const [onAll, onMonth, manAll, manAllN, manMonth, manMonthN] = await Promise.all([
+    onlineSum(),
+    onlineSum({ created_at: { [Op.gte]: monthStart } }),
+    ManualInvoice.sum('total_amount', { where: manualWhere }),
+    ManualInvoice.count({ where: manualWhere }),
+    ManualInvoice.sum('total_amount', { where: { ...manualWhere, [Op.and]: [literal(`COALESCE(invoice_date, DATE(created_at)) >= '${monthStartIST}'`)] } }),
+    ManualInvoice.count({ where: { ...manualWhere, [Op.and]: [literal(`COALESCE(invoice_date, DATE(created_at)) >= '${monthStartIST}'`)] } }),
+  ]);
+  const r = (v) => Math.round(Number(v || 0));
+  return {
+    all: { online: r(onAll?.total), onlineCount: Number(onAll?.n || 0), manual: r(manAll), manualCount: manAllN, total: r(onAll?.total) + r(manAll) },
+    month: { online: r(onMonth?.total), onlineCount: Number(onMonth?.n || 0), manual: r(manMonth), manualCount: manMonthN, total: r(onMonth?.total) + r(manMonth), from: monthStartIST },
+  };
+}
+
 // ── DASHBOARD ──────────────────────────────────────────────────────────────────
 exports.getDashboard = async (req, res) => {
   try {
@@ -68,6 +103,7 @@ exports.getDashboard = async (req, res) => {
       recentBookings,
     };
     if (sc) data.stats.totalGardeners = sc.gardenerIds.length;
+    data.stats.salesSplit = await salesSplit();
     res.json({ success: true, data: await moneyFor(req.user, data) });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

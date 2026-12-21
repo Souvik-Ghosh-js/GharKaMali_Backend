@@ -1696,10 +1696,21 @@ const ManualPlan = sequelize.define('ManualPlan', {
   status: { type: DataTypes.ENUM('active', 'inactive'), defaultValue: 'active' },
   remark: { type: DataTypes.TEXT },
   feedback: { type: DataTypes.TEXT },
+  // ── Monthly Customer Sheet sync (services/monthlySheet.service.js) ──
+  // null sheet_key = a plan created in the panel / the old Excel import.
+  sheet_key: { type: DataTypes.STRING(120) },         // "<tab gid>:<phone>"
+  sheet_tab: { type: DataTypes.STRING(60) },          // "Delhi", "Noida", …
+  sheet_row: { type: DataTypes.INTEGER },
+  sheet_status: { type: DataTypes.STRING(60) },       // raw Status cell, e.g. "Active(need break)"
+  plants: { type: DataTypes.STRING(120) },
+  payment_received: { type: DataTypes.STRING(200) },
+  in_sheet: { type: DataTypes.BOOLEAN },              // false = row was removed from the sheet
+  schedule: { type: DataTypes.JSON },                 // computed visit schedule (see service)
+  sheet_synced_at: { type: DataTypes.DATE },
 }, {
   tableName: 'manual_plans',
   underscored: true,
-  indexes: [{ fields: ['status'] }, { fields: ['renew_on'] }, { fields: ['next_visit_on'] }],
+  indexes: [{ fields: ['status'] }, { fields: ['renew_on'] }, { fields: ['next_visit_on'] }, { fields: ['sheet_key'] }],
 });
 
 const ManualPlanVisit = sequelize.define('ManualPlanVisit', {
@@ -1707,6 +1718,7 @@ const ManualPlanVisit = sequelize.define('ManualPlanVisit', {
   plan_id: { type: DataTypes.INTEGER, allowNull: false },
   visited_on: { type: DataTypes.DATEONLY, allowNull: false },
   note: { type: DataTypes.STRING(200) },
+  from_sheet: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }, // mirrored from a month column
 }, {
   tableName: 'manual_plan_visits',
   underscored: true,

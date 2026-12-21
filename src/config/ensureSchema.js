@@ -370,6 +370,19 @@ const STATEMENTS = [
   "ALTER TABLE plant_identifications ADD COLUMN scan_type VARCHAR(20) NOT NULL DEFAULT 'identify'",
   'ALTER TABLE plant_identifications ADD COLUMN disease_name VARCHAR(200) NULL',
   'ALTER TABLE plant_identifications ADD COLUMN health_status VARCHAR(20) NULL',
+  // Monthly Customer Sheet sync (20 Dec 2026): sheet identity, raw status,
+  // computed schedule; month-column visits are mirrored with from_sheet = 1.
+  'ALTER TABLE manual_plans ADD COLUMN sheet_key VARCHAR(120) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN sheet_tab VARCHAR(60) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN sheet_row INT NULL',
+  'ALTER TABLE manual_plans ADD COLUMN sheet_status VARCHAR(60) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN plants VARCHAR(120) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN payment_received VARCHAR(200) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN in_sheet TINYINT(1) NULL',
+  'ALTER TABLE manual_plans ADD COLUMN schedule JSON NULL',
+  'ALTER TABLE manual_plans ADD COLUMN sheet_synced_at DATETIME NULL',
+  'ALTER TABLE manual_plans ADD INDEX manual_plans_sheet_key (sheet_key)',
+  'ALTER TABLE manual_plan_visits ADD COLUMN from_sheet TINYINT(1) NOT NULL DEFAULT 0',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);
