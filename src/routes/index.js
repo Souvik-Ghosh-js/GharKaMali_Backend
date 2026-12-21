@@ -3614,3 +3614,40 @@ router.put('/admin/leaves/:id', authenticate, authorize('admin', 'supervisor'), 
 router.get('/admin/checklist-templates', authenticate, authorize('admin', 'supervisor'), fieldCtrl.adminGetChecklistTemplates);
 router.put('/admin/checklist-templates/:service_type', authenticate, authorize('admin', 'supervisor'), fieldCtrl.adminUpdateChecklistTemplate);
 router.get('/admin/visits/:bookingId/report', authenticate, authorize('admin', 'supervisor'), scope.guardEntity('booking', 'bookingId'), fieldCtrl.adminGetVisitReport);
+
+// ── CART HANDOFF: partner systems → customer's cart (services/cartHandoff.service.js)
+const handoff = require('../services/cartHandoff.service');
+const handoffErr = (res, err) => res.status(err.httpStatus || 500).json({ success: false, message: err.message, ...(err.extra || {}) });
+// Partner API (X-Api-Key). First user: the WhatsApp chatbot.
+router.get('/integrations/catalog', handoff.requireApiKey, async (req, res) => {
+  try { res.json({ success: true, data: await handoff.catalog() }); } catch (err) { handoffErr(res, err); }
+});
+router.post('/integrations/cart', handoff.requireApiKey, async (req, res) => {
+  try { res.status(201).json({ success: true, data: await handoff.createHandoff(req.body || {}, req.integration) }); } catch (err) { handoffErr(res, err); }
+});
+router.get('/integrations/cart', handoff.requireApiKey, async (req, res) => {
+  try { res.json({ success: true, data: await handoff.listForPhone(req.query.phone, req.integration) }); } catch (err) { handoffErr(res, err); }
+});
+router.delete('/integrations/cart/:id', handoff.requireApiKey, async (req, res) => {
+  try { await handoff.cancelForPartner(parseInt(req.params.id, 10), req.integration); res.json({ success: true }); } catch (err) { handoffErr(res, err); }
+});
+// Customer (app + website): items waiting for the signed-in phone number.
+router.get('/cart/handoffs', authenticate, authorize('customer'), async (req, res) => {
+  try { res.json({ success: true, data: await handoff.listMine(req.user) }); } catch (err) { handoffErr(res, err); }
+});
+router.post('/cart/handoffs/:id/:action(claim|dismiss|booked)', authenticate, authorize('customer'), async (req, res) => {
+  try { res.json({ success: true, data: await handoff.setMine(req.user, parseInt(req.params.id, 10), req.params.action, (req.body || {}).via) }); } catch (err) { handoffErr(res, err); }
+});
+// Admin: partner API keys + what partners have sent.
+router.get('/admin/integrations/keys', authenticate, authorize('admin'), async (req, res) => {
+  try { res.json({ success: true, data: await handoff.listKeys() }); } catch (err) { handoffErr(res, err); }
+});
+router.post('/admin/integrations/keys', authenticate, authorize('admin'), async (req, res) => {
+  try { res.status(201).json({ success: true, data: await handoff.createKey((req.body || {}).name, req.user.id) }); } catch (err) { handoffErr(res, err); }
+});
+router.delete('/admin/integrations/keys/:id', authenticate, authorize('admin'), async (req, res) => {
+  try { await handoff.revokeKey(req.params.id); res.json({ success: true }); } catch (err) { handoffErr(res, err); }
+});
+router.get('/admin/cart-handoffs', authenticate, authorize('admin'), async (req, res) => {
+  try { res.json({ success: true, data: await handoff.adminList({ status: req.query.status, phone: req.query.phone }) }); } catch (err) { handoffErr(res, err); }
+});

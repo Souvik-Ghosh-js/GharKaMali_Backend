@@ -1728,6 +1728,41 @@ const ManualPlanVisit = sequelize.define('ManualPlanVisit', {
 ManualPlan.hasMany(ManualPlanVisit, { foreignKey: 'plan_id', as: 'visits', onDelete: 'CASCADE' });
 ManualPlanVisit.belongsTo(ManualPlan, { foreignKey: 'plan_id', as: 'plan' });
 
+// ─── CART HANDOFF (partner → customer's cart, e.g. the WhatsApp chatbot) ─────
+// A partner system (API key) drops services / products / a plan for a phone
+// number; when that customer signs in on the app or website, the items appear
+// in their cart and they finish the booking / checkout there. Works before the
+// customer has an account — matched on the 10-digit phone at sign-in.
+const CartHandoff = sequelize.define('CartHandoff', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  phone: { type: DataTypes.STRING(10), allowNull: false },
+  customer_name: { type: DataTypes.STRING(150) },
+  source: { type: DataTypes.STRING(40), allowNull: false, defaultValue: 'whatsapp' }, // partner key name
+  external_ref: { type: DataTypes.STRING(120) },       // partner's own id (idempotency)
+  kind: { type: DataTypes.STRING(10), allowNull: false }, // service | product | plan
+  service_slug: { type: DataTypes.STRING(60) },
+  service_label: { type: DataTypes.STRING(150) },
+  product_id: { type: DataTypes.INTEGER },
+  plan_id: { type: DataTypes.INTEGER },
+  quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+  plant_count: { type: DataTypes.INTEGER },
+  preferred_date: { type: DataTypes.DATEONLY },
+  preferred_time: { type: DataTypes.STRING(20) },     // "10:00" or "morning"
+  address: { type: DataTypes.JSON },                  // { flat_no, building, area, city, pincode, landmark }
+  notes: { type: DataTypes.STRING(500) },
+  // pending → claimed (customer saw it / added to cart) → booked; or
+  // dismissed (customer removed it), cancelled (partner), expired.
+  status: { type: DataTypes.STRING(12), allowNull: false, defaultValue: 'pending' },
+  user_id: { type: DataTypes.INTEGER },
+  claimed_via: { type: DataTypes.STRING(10) },        // app | web
+  claimed_at: { type: DataTypes.DATE },
+  expires_at: { type: DataTypes.DATE },
+}, {
+  tableName: 'cart_handoffs',
+  underscored: true,
+  indexes: [{ fields: ['phone', 'status'] }, { fields: ['source', 'external_ref'] }],
+});
+
 // ─── AUDIT LOG (RBAC guard writes every admin-panel change here) ─────────────
 // Append-only: there is no update/delete route for this table.
 const AuditLog = sequelize.define('AuditLog', {
@@ -2473,7 +2508,7 @@ module.exports = {
   Surcharge,
   PricingAudit,
   Tip, TipPayout, TipAudit,
-  WalletCredit, WalletDebit, Lead, LeadActivity, AuditLog, ManualPlan, ManualPlanVisit, StaffAttendance,
+  WalletCredit, WalletDebit, Lead, LeadActivity, AuditLog, ManualPlan, ManualPlanVisit, StaffAttendance, CartHandoff,
   UserAddress,
   GardenerDocument,
   Coupon,
