@@ -593,6 +593,8 @@ const Subscription = sequelize.define('Subscription', {
   // payment activates the subscription), the weekend surcharge collected, and
   // a frozen snapshot of the matrix cell the customer bought.
   preferred_weekdays: { type: DataTypes.JSON },
+  // Visit start time the customer chose ("10:00"); null = 09:00 (older plans).
+  preferred_time: { type: DataTypes.STRING(5) },
   planned_dates: { type: DataTypes.JSON },
   weekend_surcharge: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },
   plan_snapshot: { type: DataTypes.JSON }

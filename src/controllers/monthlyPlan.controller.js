@@ -51,7 +51,7 @@ exports.subscribe = async (req, res) => {
       zone_id, geofence_id,
       service_address, service_latitude, service_longitude,
       flat_no, building, area, landmark, city, state, pincode,
-      payment_method, auto_renew,
+      payment_method, auto_renew, preferred_time,
     } = req.body || {};
 
     // Online checkout (Razorpay, optionally split with wallet) or straight from
@@ -66,7 +66,7 @@ exports.subscribe = async (req, res) => {
 
     const q = await monthly.quote({
       plants, visits, weekdays, start_date, coupon_code, date_overrides,
-      geofence_id, zone_id, service_latitude, service_longitude,
+      geofence_id, zone_id, service_latitude, service_longitude, preferred_time,
     });
     // Spec: no checkout until every generated visit is feasible.
     if (!q.availability?.all_available) {
@@ -127,6 +127,7 @@ exports.subscribe = async (req, res) => {
           service_longitude,
           plant_count: q.plants,
           preferred_weekdays: q.weekdays,
+          preferred_time: q.preferred_time,
           planned_dates: q.visit_dates,
           weekend_surcharge: q.weekend_surcharge,
           plan_snapshot: {

@@ -201,15 +201,40 @@ function periodEnd(startIso) {
 // With a location (geofence_id and/or service_latitude/longitude) the quote
 // also carries `availability` for every planned date; checkout is refused
 // unless every date is open.
+// Start times a monthly visit may begin at for this plant count: the standard
+// slot grid, keeping only starts whose visit (service time table, max 4 h)
+// ends by the gardeners' shift end.
+async function visitTimeOptions(plants) {
+  const { STANDARD_SLOTS } = require('./dispatchEligibility');
+  const { visitRange, visitMinutesFor } = require('../config/visitDuration');
+  const cfg = await require('./gardenerPolicy.service').getPolicy();
+  const toMin = (s) => { const [h, mm] = String(s).split(':').map(Number); return h * 60 + mm; };
+  const shiftEnd = toMin(cfg.day?.shift_end || '18:00');
+  const dur = visitMinutesFor(plants);
+  return {
+    slots: STANDARD_SLOTS.filter((s) => toMin(s) + dur <= shiftEnd),
+    visit_minutes: visitRange(plants),
+  };
+}
+
 async function quote({
   plants, visits, weekdays, start_date, coupon_code, date_overrides,
-  geofence_id, zone_id, service_latitude, service_longitude,
+  geofence_id, zone_id, service_latitude, service_longitude, preferred_time,
 }) {
   const m = await getMatrix();
   const tier = m.tiers.find((t) => t.plants === Number(plants));
   if (!tier) { const e = new Error('Please choose one of the offered plant quantities'); e.status = 400; throw e; }
   const base = Number(tier.prices[Number(visits)]);
   if (!Number.isFinite(base)) { const e = new Error(`${visits} visits/month is not offered for ${tier.plants} plants`); e.status = 400; throw e; }
+  // Optional visit start time (Change Request §2.1: advance date + time).
+  const timeOpts = await visitTimeOptions(tier.plants);
+  let time = null;
+  if (preferred_time !== undefined && preferred_time !== null && preferred_time !== '') {
+    time = String(preferred_time).slice(0, 5);
+    if (!timeOpts.slots.includes(time)) {
+      const e = new Error(`Please pick one of these visit times: ${timeOpts.slots.join(', ')}`); e.status = 400; throw e;
+    }
+  }
 
   const schedule = generateVisitDates({ visits, weekdays, start_date });
   schedule.dates = applyDateOverrides(schedule.dates, date_overrides);
@@ -265,6 +290,9 @@ async function quote({
     total,
     period_end: periodEnd(schedule.dates[0]),
     availability,
+    preferred_time: time,
+    time_options: timeOpts.slots,
+    visit_minutes: timeOpts.visit_minutes,
   };
 }
 
@@ -387,7 +415,7 @@ async function scheduleSubscriptionVisits(subscriptionId) {
       status: sub.preferred_gardener_id ? 'assigned' : 'pending',
       assigned_at: sub.preferred_gardener_id ? new Date() : null,
       scheduled_date: d,
-      scheduled_time: '09:00:00',
+      scheduled_time: /^\d{2}:\d{2}$/.test(String(sub.preferred_time || '')) ? `${sub.preferred_time}:00` : '09:00:00',
       otp: genOTP(),
       service_address: sub.service_address,
       service_latitude: sub.service_latitude,
@@ -410,6 +438,6 @@ async function scheduleSubscriptionVisits(subscriptionId) {
 }
 
 module.exports = {
-  DEFAULT_MATRIX, getMatrix, saveMatrix, quote, generateVisitDates, periodEnd,
+  DEFAULT_MATRIX, getMatrix, saveMatrix, quote, visitTimeOptions, generateVisitDates, periodEnd,
   ensureMatrixPlan, syncMatrixPlanCard, retireLegacyPlans, scheduleSubscriptionVisits, MATRIX_KEY,
 };

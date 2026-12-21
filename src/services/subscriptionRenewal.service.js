@@ -56,6 +56,11 @@ async function buildNextQuote(sub, periodStart) {
     service_latitude: sub.service_latitude,
     service_longitude: sub.service_longitude,
   };
+  // Keep the customer's chosen visit time on renewal while it is still offered.
+  if (sub.preferred_time) {
+    const opts = await monthly.visitTimeOptions(base.plants).catch(() => ({ slots: [] }));
+    if (opts.slots.includes(sub.preferred_time)) base.preferred_time = sub.preferred_time;
+  }
   let q = await monthly.quote(base);
   const unavailable = [];
   if (q.availability?.checked && !q.availability.all_available) {

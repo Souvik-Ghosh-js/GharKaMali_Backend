@@ -383,6 +383,8 @@ const STATEMENTS = [
   'ALTER TABLE manual_plans ADD COLUMN sheet_synced_at DATETIME NULL',
   'ALTER TABLE manual_plans ADD INDEX manual_plans_sheet_key (sheet_key)',
   'ALTER TABLE manual_plan_visits ADD COLUMN from_sheet TINYINT(1) NOT NULL DEFAULT 0',
+  // Monthly planner: customer-chosen visit start time (Change Request §2.1).
+  'ALTER TABLE subscriptions ADD COLUMN preferred_time VARCHAR(5) NULL',
 ];
 
 const IGNORABLE = new Set(['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME', 'ER_CANT_DROP_FIELD_OR_KEY']);

@@ -670,7 +670,7 @@ async function openOffersFor(gardenerId) {
     include: [{
       model: Booking, as: 'booking',
       attributes: ['id', 'booking_number', 'booking_type', 'scheduled_date', 'scheduled_time', 'plant_count', 'service_address',
-        'base_amount', 'status', 'gardener_id', 'customer_notes', 'vermicompost_kg', 'geofence_id', 'zone_id', 'extra_time_minutes'],
+        'base_amount', 'status', 'gardener_id', 'customer_notes', 'vermicompost_kg', 'geofence_id', 'zone_id', 'extra_time_minutes', 'extra_plants'],
       include: [{ model: BookingAddOn, as: 'addons', attributes: ['quantity'], include: [{ model: AddOnService, as: 'addon', attributes: ['name'] }] }]
     }],
     order: [['expires_at', 'ASC']]

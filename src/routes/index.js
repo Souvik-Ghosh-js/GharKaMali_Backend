@@ -300,6 +300,21 @@ router.get('/service-details', (req, res) => {
   res.json({ success: true, data: SERVICE_DETAILS });
 });
 
+// Public — service time per visit by plant count (Change Request §2.2), for the
+// booking screens: GET /visit-durations[?plants=25] → table, max, this count's range.
+router.get('/visit-durations', (req, res) => {
+  const { VISIT_DURATION_TABLE, MAX_VISIT_MINUTES, visitRange } = require('../config/visitDuration');
+  const plants = parseInt(req.query.plants, 10);
+  res.json({
+    success: true,
+    data: {
+      max_minutes: MAX_VISIT_MINUTES,
+      table: VISIT_DURATION_TABLE.map((r) => ({ up_to_plants: r.upTo, min_minutes: r.min, max_minutes: r.max })),
+      ...(Number.isFinite(plants) && plants > 0 ? { for_plants: plants, range: visitRange(plants) } : {}),
+    },
+  });
+});
+
 // Public — website + apps poll this to show/hide the "we'll be back soon" banner.
 router.get('/operations-status', async (req, res) => {
   const s = await getOperationsStatus();

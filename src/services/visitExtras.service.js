@@ -201,11 +201,17 @@ async function timeCap(booking, ctx, timing) {
     const limit = j.start - elig.bufferMinutes(t.win, j, cfg.dispatch || {});
     if (limit - endMin < room) { room = limit - endMin; next = j; }
   }
-  const max = room === Infinity ? MAX_BLOCKS_PER_REQUEST
+  const byNextJob = room === Infinity ? MAX_BLOCKS_PER_REQUEST
     : Math.max(0, Math.min(MAX_BLOCKS_PER_REQUEST, Math.floor(room / ctx.blockMinutes)));
+  // Change Request §2.2: a visit is at most 4 hours including extra time.
+  const { MAX_VISIT_MINUTES } = require('../config/visitDuration');
+  const by4h = Math.max(0, Math.floor((MAX_VISIT_MINUTES - t.visit_minutes_total) / ctx.blockMinutes));
+  const max = Math.min(byNextJob, by4h);
   return {
     max,
-    reason: max > 0 ? null : `The gardener's next visit starts at ${elig.fmtMin(next.start % 1440)}, so this visit can't be extended.`,
+    reason: max > 0 ? null : by4h === 0
+      ? 'A visit can last at most 4 hours, so this one can\'t be extended. Book another visit for the rest of the work.'
+      : `The gardener's next visit starts at ${elig.fmtMin(next.start % 1440)}, so this visit can't be extended.`,
     next_job_starts_at: next ? elig.fmtMin(next.start % 1440) : null,
   };
 }
