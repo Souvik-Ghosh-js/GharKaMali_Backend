@@ -66,3 +66,8 @@ docker-compose.override.yml
 *.bak
 # Private uploads (ID proofs, KYC documents) — never commit
 private-uploads/
+
+# Firebase service account (push notifications) - written on the server by the
+# deploy workflow from the FIREBASE_SERVICE_ACCOUNT_B64 secret. Never commit.
+firebase-service-account.json
+*firebase-adminsdk*.json

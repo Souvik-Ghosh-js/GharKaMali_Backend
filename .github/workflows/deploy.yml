@@ -16,10 +16,15 @@ jobs:
 
       - name: Deploy to Lightsail via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          # Firebase service account JSON, base64-encoded (push notifications).
+          # Optional: when the secret is missing the step below is skipped.
+          FIREBASE_SA_B64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_B64 }}
         with:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          envs: FIREBASE_SA_B64
           script: |
             set -e
 
@@ -27,6 +32,22 @@ jobs:
             cd /var/www/gharkamali
             git fetch origin main
             git reset --hard origin/main
+
+            # Firebase key for push notifications (git-ignored; never in the repo).
+            if [ -n "$FIREBASE_SA_B64" ]; then
+              umask 077
+              if echo "$FIREBASE_SA_B64" | base64 -d > firebase-service-account.json.tmp \
+                 && node -e "const j=require('./firebase-service-account.json.tmp'); if(!j.project_id||!j.private_key) process.exit(1)"; then
+                mv firebase-service-account.json.tmp firebase-service-account.json
+                echo "🔔 Firebase service account installed"
+              else
+                rm -f firebase-service-account.json.tmp
+                echo "⚠️  FIREBASE_SERVICE_ACCOUNT_B64 is not a valid service-account JSON; push stays off"
+              fi
+              umask 022
+            else
+              echo "ℹ️  No FIREBASE_SERVICE_ACCOUNT_B64 secret; skipping Firebase key"
+            fi
 
             echo "📦 Installing dependencies..."
             npm install --production

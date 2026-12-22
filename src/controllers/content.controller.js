@@ -302,7 +302,11 @@ exports.getNotifications = async (req, res) => {
             { geofence_id: null },
             { target_role: 'all' }
           ]
-        }
+        },
+        // Role broadcasts from the admin panel ("all customers", "all gardeners").
+        ...(['customer', 'gardener'].includes(req.user.role)
+          ? [{ [Op.and]: [{ user_id: null }, { geofence_id: null }, { target_role: req.user.role }] }]
+          : [])
       ]
     };
 

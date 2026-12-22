@@ -995,7 +995,7 @@ async function supervisorOf(gardenerId) {
 async function alertOps({ title, body, type, data, gardenerId, push = false }) {
   await notifications().notifyAdmins({ title, body, type, data }).catch(() => {});
   const sup = gardenerId ? await supervisorOf(gardenerId) : null;
-  if (sup) await notifications().notifyUser(sup.id, { title, body, type, data }).catch(() => {});
+  if (sup) await notifications().notifyUser(sup.id, { push: false, title, body, type, data }).catch(() => {});
   if (push) {
     const { sendMulticast } = require('./push.service');
     const staff = await User.findAll({ where: { role: 'admin', is_active: true, fcm_token: { [Op.ne]: null } }, attributes: ['fcm_token'] });

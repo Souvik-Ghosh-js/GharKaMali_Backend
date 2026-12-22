@@ -345,7 +345,7 @@ async function notifyBookingVoided(bookingId) {
       if (gardener?.fcm_token) {
         await notify.jobCancelled(gardener.fcm_token, booking.booking_number, reasonText);
       }
-      await notificationService.notifyUser(booking.gardener_id, {
+      await notificationService.notifyUser(booking.gardener_id, { push: false,
         title: '❌ Job Cancelled',
         body: `Booking ${booking.booking_number} has been cancelled. Reason: ${reasonText}.`,
         type: 'warning',
@@ -357,7 +357,7 @@ async function notifyBookingVoided(bookingId) {
     if (customer?.fcm_token) {
       await notify.bookingCancelled(customer.fcm_token, booking.booking_number);
     }
-    await notificationService.notifyUser(booking.customer_id, {
+    await notificationService.notifyUser(booking.customer_id, { push: false,
       title: 'Booking Cancelled',
       body: `Your booking ${booking.booking_number} was cancelled because the payment was not completed.`,
       type: 'info',

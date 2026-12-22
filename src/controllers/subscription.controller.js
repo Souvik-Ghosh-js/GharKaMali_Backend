@@ -266,7 +266,7 @@ exports.cancelSubscription = async (req, res) => {
             if (gardener?.fcm_token) {
               await notify.jobCancelled(gardener.fcm_token, visit.booking_number, reason);
             }
-            await notificationService.notifyUser(visit.gardener_id, {
+            await notificationService.notifyUser(visit.gardener_id, { push: false,
               title: '❌ Job Cancelled',
               body: `Booking ${visit.booking_number} has been cancelled. Reason: ${reason}`,
               type: 'warning',
@@ -288,7 +288,7 @@ exports.cancelSubscription = async (req, res) => {
               { type: 'booking_cancelled', subscription_id: subscription.id });
           }
         }
-        await notificationService.notifyUser(subscription.customer_id, {
+        await notificationService.notifyUser(subscription.customer_id, { push: false,
           title: 'Subscription Cancelled',
           body: cancelledVisits.length > 0
             ? `Your subscription has been cancelled. ${cancelledVisits.length} upcoming visit(s) were also cancelled. Reason: ${reason}`

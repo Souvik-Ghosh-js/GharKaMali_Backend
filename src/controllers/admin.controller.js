@@ -1563,10 +1563,8 @@ exports.sendBroadcastNotification = async (req, res) => {
     let result;
     if (geofence_id) {
       result = await notificationService.notifyGeofence(geofence_id, { title, body, type, targetRole: target_role || 'customer' });
-    } else if (target_role && target_role !== 'all') {
-      // Role-based broadcast (need to implement in service)
-      // For now, let's just use notifyAll but it's fine for GKM
-      result = await notificationService.notifyAll({ title, body, type });
+    } else if (['customer', 'gardener'].includes(target_role)) {
+      result = await notificationService.notifyRole(target_role, { title, body, type });
     } else {
       result = await notificationService.notifyAll({ title, body, type });
     }

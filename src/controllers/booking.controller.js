@@ -590,14 +590,14 @@ async function announceBooking(bookingId) {
     if (gardener_id && booking.status === 'assigned') {
       const g = await User.findByPk(gardener_id);
       if (customer.fcm_token) await notify.bookingAssigned(customer.fcm_token, booking.booking_number, g?.name || 'Gardener');
-      await notificationService.notifyUser(customer.id, {
+      await notificationService.notifyUser(customer.id, { push: false,
         title: '👨‍🌾 Gardener Assigned',
         body: `${g?.name || 'A gardener'} has been assigned to your booking ${booking.booking_number}.`,
         type: 'info',
         data: { booking_id: booking.id, gardener_name: g?.name }
       });
       if (g?.fcm_token) await notify.newJobAssigned(g.fcm_token, booking.booking_number, service_address, scheduled_date);
-      await notificationService.notifyUser(gardener_id, {
+      await notificationService.notifyUser(gardener_id, { push: false,
         title: '💼 New Job Assigned',
         body: `You have been assigned a new job ${booking.booking_number} at ${service_address}.`,
         type: 'info',
@@ -873,7 +873,7 @@ exports.updateBookingStatus = async (req, res) => {
       if (customer.fcm_token) await notify.gardenerEnRoute(customer.fcm_token, gardener.name, booking.booking_number);
 
       // Real-time
-      await notificationService.notifyUser(customer.id, {
+      await notificationService.notifyUser(customer.id, { push: false,
         title: '🚚 Gardener En Route',
         body: `${gardener.name} is on the way to your location for booking ${booking.booking_number}.`,
         type: 'info',
@@ -902,7 +902,7 @@ exports.updateBookingStatus = async (req, res) => {
       if (customer.fcm_token) await notify.gardenerArrived(customer.fcm_token, booking.otp, booking.booking_number);
 
       // Real-time
-      await notificationService.notifyUser(customer.id, {
+      await notificationService.notifyUser(customer.id, { push: false,
         title: '📍 Gardener Arrived',
         body: `Your gardener has arrived! Please share the OTP ${booking.otp} to start the service.`,
         type: 'info',
@@ -982,7 +982,7 @@ exports.updateBookingStatus = async (req, res) => {
       if (customer?.fcm_token) await notify.visitCompleted(customer.fcm_token, booking.booking_number, finalAmount);
 
       // Real-time
-      await notificationService.notifyUser(customer.id, {
+      await notificationService.notifyUser(customer.id, { push: false,
         title: '✅ Service Completed',
         body: `Your garden service for booking ${booking.booking_number} is complete. Thank you!`,
         type: 'success',
@@ -1235,7 +1235,7 @@ exports.cancelBooking = async (req, res) => {
           if (gardener?.fcm_token) {
             await notify.jobCancelled(gardener.fcm_token, booking.booking_number, reasonText);
           }
-          await notificationService.notifyUser(booking.gardener_id, {
+          await notificationService.notifyUser(booking.gardener_id, { push: false,
             title: '❌ Job Cancelled',
             body: `Booking ${booking.booking_number} has been cancelled. Reason: ${reasonText}`,
             type: 'warning',
@@ -1248,7 +1248,7 @@ exports.cancelBooking = async (req, res) => {
         if (customer?.fcm_token) {
           await notify.bookingCancelled(customer.fcm_token, booking.booking_number);
         }
-        await notificationService.notifyUser(booking.customer_id, {
+        await notificationService.notifyUser(booking.customer_id, { push: false,
           title: 'Booking Cancelled',
           body: `Your booking ${booking.booking_number} has been cancelled. Reason: ${reasonText}`,
           type: 'info',

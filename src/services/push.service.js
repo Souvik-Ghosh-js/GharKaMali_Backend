@@ -2,60 +2,102 @@
  * push.service.js
  * Firebase Cloud Messaging push notifications.
  *
- * Setup:
- *  1. Firebase Console → Project Settings → Service Accounts → Generate New Private Key
- *  2. Save as: backend/firebase-service-account.json  (add to .gitignore)
- *  3. OR set FIREBASE_SERVICE_ACCOUNT env var (JSON string) on Lightsail
+ * Credentials (one of, checked in this order):
+ *  1. FIREBASE_SERVICE_ACCOUNT env var: the service-account JSON as a string
+ *  2. firebase-service-account.json in the backend folder (git-ignored). The
+ *     deploy workflow writes it from the FIREBASE_SERVICE_ACCOUNT_B64 GitHub
+ *     secret, so it never goes into this (public) repo.
  *
- *  Flutter setup (both apps):
- *  - Add google-services.json (Android) / GoogleService-Info.plist (iOS) from Firebase
- *  - Initialize firebase_messaging in main.dart
+ * Firebase Console → Project Settings → Service Accounts → Generate New Private Key.
+ * The apps need their own google-services.json (see each app's FIREBASE_SETUP.md).
+ *
+ * GET /admin/push/status reports whether this is working.
  */
 
 let admin = null;
 let initialized = false;
+let initError = null;
+let projectId = null;
+let credentialSource = null;
+// Most recent send results, newest first (for the admin status panel).
+const recent = [];
+
+const remember = (entry) => {
+  recent.unshift({ at: new Date().toISOString(), ...entry });
+  if (recent.length > 20) recent.length = 20;
+};
+
+const loadServiceAccount = () => {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    credentialSource = 'env FIREBASE_SERVICE_ACCOUNT';
+    return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  }
+  const path = require('path');
+  credentialSource = 'firebase-service-account.json';
+  return require(path.join(__dirname, '../../firebase-service-account.json'));
+};
 
 const initFirebase = () => {
   if (initialized) return true;
+  if (initError) return false; // tried once this process; restart after fixing credentials
   try {
     admin = require('firebase-admin');
-    let serviceAccount;
-    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-      serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    } else {
-      const path = require('path');
-      serviceAccount = require(path.join(__dirname, '../../firebase-service-account.json'));
-    }
-    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+    const serviceAccount = loadServiceAccount();
+    projectId = serviceAccount.project_id || null;
+    if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
     initialized = true;
-    console.log('✅ Firebase Admin initialized');
+    console.log(`✅ Firebase Admin initialized (project ${projectId}, from ${credentialSource})`);
     return true;
   } catch (err) {
-    console.warn('⚠️  Firebase not initialized (push notifications disabled):', err.message);
+    initError = err.code === 'MODULE_NOT_FOUND' && /firebase-service-account/.test(err.message)
+      ? 'No Firebase credentials: set FIREBASE_SERVICE_ACCOUNT or add firebase-service-account.json'
+      : err.message;
+    credentialSource = null;
+    console.warn('⚠️  Firebase not initialized (push notifications disabled):', initError);
     return false;
   }
 };
+
+// FCM data values must be strings.
+const stringData = (data = {}) => Object.fromEntries(Object.entries(data)
+  .filter(([, v]) => v !== undefined && v !== null)
+  .map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)]));
+
+// A token FCM says is gone (app uninstalled, data cleared, token rotated):
+// clear it so we stop sending to it.
+const DEAD_TOKEN = new Set([
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+]);
+const forgetToken = async (token) => {
+  try {
+    const { User } = require('../models');
+    await User.update({ fcm_token: null }, { where: { fcm_token: token } });
+  } catch (e) { console.error('[push] could not clear dead token:', e.message); }
+};
+
+const baseMessage = (title, body, data) => ({
+  notification: { title, body },
+  data: stringData(data),
+  android: { priority: 'high', notification: { sound: 'default', clickAction: 'FLUTTER_NOTIFICATION_CLICK' } },
+  apns: { payload: { aps: { sound: 'default', badge: 1 } } },
+});
 
 /**
  * Send push to a single FCM token
  */
 const sendPush = async (fcmToken, title, body, data = {}) => {
   if (!fcmToken) return { success: false, reason: 'no_token' };
-  if (!initFirebase()) return { success: false, reason: 'firebase_not_initialized' };
+  if (!initFirebase()) return { success: false, reason: 'firebase_not_initialized', error: initError };
   try {
-    const message = {
-      token: fcmToken,
-      notification: { title, body },
-      data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-      android: { priority: 'high', notification: { sound: 'default', clickAction: 'FLUTTER_NOTIFICATION_CLICK' } },
-      apns: { payload: { aps: { sound: 'default', badge: 1 } } },
-    };
-
-    const result = await admin.messaging().send(message);
+    const result = await admin.messaging().send({ token: fcmToken, ...baseMessage(title, body, data) });
+    remember({ title, ok: true });
     return { success: true, messageId: result };
   } catch (err) {
-    console.error('FCM send error:', err.message);
-    return { success: false, error: err.message };
+    console.error('FCM send error:', err.code || '', err.message);
+    remember({ title, ok: false, error: err.code || err.message });
+    if (DEAD_TOKEN.has(err.code)) await forgetToken(fcmToken);
+    return { success: false, error: err.message, code: err.code };
   }
 };
 
@@ -63,26 +105,39 @@ const sendPush = async (fcmToken, title, body, data = {}) => {
  * Send to multiple tokens (batched, max 500 per call)
  */
 const sendMulticast = async (fcmTokens, title, body, data = {}) => {
-  const tokens = (fcmTokens || []).filter(Boolean);
+  const tokens = [...new Set((fcmTokens || []).filter(Boolean))];
   if (!tokens.length) return { success: false, reason: 'no_tokens' };
-  if (!initFirebase()) return { success: false, reason: 'firebase_not_initialized' };
+  if (!initFirebase()) return { success: false, reason: 'firebase_not_initialized', error: initError };
   try {
-    const results = [];
+    let sent = 0, failed = 0;
     for (let i = 0; i < tokens.length; i += 500) {
       const batch = tokens.slice(i, i + 500);
-      const message = {
-        tokens: batch,
-        notification: { title, body },
-        data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-        android: { priority: 'high' },
-      };
-      const res = await admin.messaging().sendEachForMulticast(message);
-      results.push({ successCount: res.successCount, failureCount: res.failureCount });
+      const res = await admin.messaging().sendEachForMulticast({ tokens: batch, ...baseMessage(title, body, data) });
+      sent += res.successCount;
+      failed += res.failureCount;
+      await Promise.all(res.responses.map((r, j) =>
+        (!r.success && DEAD_TOKEN.has(r.error?.code)) ? forgetToken(batch[j]) : null));
     }
-    return { success: true, results };
+    remember({ title, ok: failed === 0, sent, failed });
+    return { success: true, sent, failed };
   } catch (err) {
+    remember({ title, ok: false, error: err.code || err.message });
     return { success: false, error: err.message };
   }
+};
+
+/**
+ * Is push working? Used by GET /admin/push/status.
+ */
+const status = () => {
+  initFirebase();
+  return {
+    initialized,
+    project_id: projectId,
+    credential_source: credentialSource,
+    error: initialized ? null : initError,
+    recent: recent.slice(0, 10),
+  };
 };
 
 // ── Notification templates ────────────────────────────────────────────────────
@@ -151,4 +206,4 @@ const notify = {
   custom: (fcmToken, title, body, data = {}) => sendPush(fcmToken, title, body, data),
 };
 
-module.exports = { sendPush, sendMulticast, notify };
+module.exports = { sendPush, sendMulticast, notify, status };

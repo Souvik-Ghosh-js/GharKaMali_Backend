@@ -526,7 +526,7 @@ exports.createLead = async (req, res) => {
     await notificationService.notifyAdmins({ title, body, type: 'service_lead', data });
     const supervisor = await getSupervisorOf(req.user.id);
     if (supervisor) {
-      await notificationService.notifyUser(supervisor.id, { title, body, type: 'service_lead', data });
+      await notificationService.notifyUser(supervisor.id, { push: false, title, body, type: 'service_lead', data });
       if (supervisor.fcm_token) await notify.custom(supervisor.fcm_token, title, body, data);
     }
 
@@ -580,7 +580,7 @@ exports.createEscalation = async (req, res) => {
     await notificationService.notifyAdmins({ title, body, type: 'escalation', data });
     const supervisor = await getSupervisorOf(req.user.id);
     if (supervisor) {
-      await notificationService.notifyUser(supervisor.id, { title, body, type: 'escalation', data });
+      await notificationService.notifyUser(supervisor.id, { push: false, title, body, type: 'escalation', data });
       if (supervisor.fcm_token) await notify.custom(supervisor.fcm_token, title, body, data);
     }
     const adminTokens = await getAdminFcmTokens();
@@ -800,7 +800,7 @@ exports.createLeave = async (req, res) => {
     await notificationService.notifyAdmins({ title, body, type: 'leave_request', data });
     const supervisor = await getSupervisorOf(req.user.id);
     if (supervisor) {
-      await notificationService.notifyUser(supervisor.id, { title, body, type: 'leave_request', data });
+      await notificationService.notifyUser(supervisor.id, { push: false, title, body, type: 'leave_request', data });
       if (supervisor.fcm_token) await notify.custom(supervisor.fcm_token, title, body, data);
     }
 
@@ -864,7 +864,7 @@ exports.adminReviewLead = async (req, res) => {
     const title = status === 'approved' ? '✅ Lead Approved' : '❌ Lead Rejected';
     const body = `Your lead was ${status}`;
     const data = { lead_id: lead.id, status };
-    await notificationService.notifyUser(lead.gardener_id, { title, body, type: 'service_lead', data });
+    await notificationService.notifyUser(lead.gardener_id, { push: false, title, body, type: 'service_lead', data });
     const gardener = await User.findByPk(lead.gardener_id);
     if (gardener?.fcm_token) await notify.custom(gardener.fcm_token, title, body, data);
 
@@ -1126,7 +1126,7 @@ exports.adminReviewLeave = async (req, res) => {
     const title = status === 'approved' ? '✅ Leave Approved' : '❌ Leave Rejected';
     const body = `Your leave request (${leave.from_date} → ${leave.to_date}) was ${status}.`;
     const data = { leave_id: leave.id, status };
-    await notificationService.notifyUser(leave.gardener_id, { title, body, type: 'leave_request', data });
+    await notificationService.notifyUser(leave.gardener_id, { push: false, title, body, type: 'leave_request', data });
     const gardener = await User.findByPk(leave.gardener_id);
     if (gardener?.fcm_token) await notify.custom(gardener.fcm_token, title, body, data);
 

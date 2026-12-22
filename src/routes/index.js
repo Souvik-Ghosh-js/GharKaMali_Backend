@@ -3666,3 +3666,40 @@ router.delete('/admin/integrations/keys/:id', authenticate, authorize('admin'), 
 router.get('/admin/cart-handoffs', authenticate, authorize('admin'), async (req, res) => {
   try { res.json({ success: true, data: await handoff.adminList({ status: req.query.status, phone: req.query.phone }) }); } catch (err) { handoffErr(res, err); }
 });
+
+// ── Push notifications: is Firebase working, and a test push ──────────────────
+// GET  /admin/push/status → Firebase state, recent sends, how many users of
+//                           each app role have a push token
+// POST /admin/push/test { phone } → sends a test push to that user's phone
+router.get('/admin/push/status', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { User } = require('../models');
+    const { fn, col } = require('sequelize');
+    const rows = await User.findAll({
+      where: { role: ['customer', 'gardener', 'supervisor'], is_active: true },
+      attributes: ['role', [fn('COUNT', col('id')), 'users'], [fn('COUNT', col('fcm_token')), 'with_token']],
+      group: ['role'], raw: true,
+    });
+    const tokens = Object.fromEntries(['customer', 'gardener', 'supervisor'].map((r) => {
+      const row = rows.find((x) => x.role === r) || {};
+      return [r, { users: Number(row.users) || 0, with_token: Number(row.with_token) || 0 }];
+    }));
+    res.json({ success: true, data: { firebase: require('../services/push.service').status(), tokens } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/push/test', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { User } = require('../models');
+    const phone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
+    if (!/^\d{10}$/.test(phone)) return res.status(400).json({ success: false, message: 'Enter a 10-digit phone number' });
+    const user = await User.findOne({ where: { phone }, attributes: ['id', 'name', 'role', 'fcm_token'] });
+    if (!user) return res.status(404).json({ success: false, message: 'No account with this phone number' });
+    if (!user.fcm_token) {
+      return res.status(409).json({ success: false, message: `${user.name || 'This user'} has no push token yet. They need the latest app, signed in, with notifications allowed.` });
+    }
+    const { sendPush } = require('../services/push.service');
+    const r = await sendPush(user.fcm_token, 'Test notification', 'Push notifications from GharKaMali are working.', { type: 'test' });
+    if (!r.success) return res.status(502).json({ success: false, message: r.error || r.reason, code: r.code || r.reason });
+    res.json({ success: true, message: `Test push sent to ${user.name || phone} (${user.role})` });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
