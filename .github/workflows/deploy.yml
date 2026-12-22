@@ -37,7 +37,7 @@ jobs:
             if [ -n "$FIREBASE_SA_B64" ]; then
               umask 077
               if echo "$FIREBASE_SA_B64" | base64 -d > firebase-service-account.json.tmp \
-                 && node -e "const j=require('./firebase-service-account.json.tmp'); if(!j.project_id||!j.private_key) process.exit(1)"; then
+                 && node -e "const j=JSON.parse(require('fs').readFileSync('firebase-service-account.json.tmp','utf8')); if(!j.project_id||!j.private_key) process.exit(1)"; then
                 mv firebase-service-account.json.tmp firebase-service-account.json
                 echo "🔔 Firebase service account installed"
               else
