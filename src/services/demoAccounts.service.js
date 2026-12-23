@@ -21,6 +21,31 @@ const DEMO_GARDENERS = [
 const DEMO_PHONES = DEMO_GARDENERS.map((d) => d.phone);
 const PAUSE_REASON = 'Demo account: no real customer jobs';
 
+// Demo CUSTOMER login (23 Dec 2026) — for app-store review and walkthroughs.
+// Signs in to the customer app and website with the same fixed test OTP; no SMS
+// is sent. Not 9999999999: that is one of OLD_TEST_PHONES below, which the
+// one-time cleanup removes. The login is public knowledge, so anyone using it
+// sees this account's own addresses and bookings — keep real data off it.
+const DEMO_CUSTOMERS = [
+  { phone: '9333333300', name: 'Demo Customer' },
+];
+const DEMO_CUSTOMER_PHONES = DEMO_CUSTOMERS.map((d) => d.phone);
+
+async function ensureDemoCustomers() {
+  const { User } = require('../models');
+  const created = [];
+  for (const d of DEMO_CUSTOMERS) {
+    if (await User.findOne({ where: { phone: d.phone }, attributes: ['id'] })) continue;
+    await User.create({
+      name: d.name, phone: d.phone, role: 'customer', is_active: true, is_approved: true,
+      referral_code: `GKM${d.phone.slice(-6)}`,
+    });
+    created.push(d.phone);
+  }
+  if (created.length) console.log(`[demo] created demo customers: ${created.join(', ')}`);
+  return created;
+}
+
 async function ensureDemoGardeners() {
   const { User, GardenerProfile, GardenerZone, Geofence } = require('../models');
   const cfg = await require('./gardenerPolicy.service').getPolicy();
@@ -101,4 +126,7 @@ async function removeOldTestAccounts() {
   return report;
 }
 
-module.exports = { DEMO_GARDENERS, DEMO_PHONES, ensureDemoGardeners, removeOldTestAccounts };
+module.exports = {
+  DEMO_GARDENERS, DEMO_PHONES, ensureDemoGardeners, removeOldTestAccounts,
+  DEMO_CUSTOMERS, DEMO_CUSTOMER_PHONES, ensureDemoCustomers,
+};

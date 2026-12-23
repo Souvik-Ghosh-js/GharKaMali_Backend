@@ -19,6 +19,12 @@ const isTestPhone = (phone) => {
   return require('../services/demoAccounts.service').DEMO_PHONES.includes(String(phone));
 };
 const isTestLogin = (phone, otp) => isTestPhone(phone) && String(otp) === TEST_OTP();
+// Demo CUSTOMER number (customer app + website): no SMS, fixed OTP. Separate
+// from isTestPhone so it can never open the gardener app. Same off switch.
+const isDemoCustomer = (phone) => {
+  if (process.env.TEST_LOGIN_DISABLED === 'true') return false;
+  return require('../services/demoAccounts.service').DEMO_CUSTOMER_PHONES.includes(String(phone));
+};
 
 const STAFF_NUMBER_MSG = 'This number is registered to a GharKaMali staff account, so it cannot be used to sign in here. Staff sign in on the admin panel with their password. Please use a different mobile number.';
 const BLOCKED_MSG = 'This account has been deactivated. Please contact GharKaMali support.';
@@ -45,7 +51,7 @@ exports.sendOtp = async (req, res) => {
     if (block) return res.status(403).json({ success: false, message: block });
     // Demo gardener numbers: send nothing, create nothing — gardener-login
     // accepts the fixed demo OTP for those existing accounts.
-    if (isTestPhone(phone)) {
+    if (isTestPhone(phone) || isDemoCustomer(phone)) {
       return res.json({ success: true, message: 'OTP sent successfully' });
     }
 
@@ -103,7 +109,10 @@ exports.verifyOtp = async (req, res) => {
     const staticMode = process.env.USE_STATIC_OTP === 'true';
     const staticOtp = process.env.STATIC_OTP || '123456';
 
-    if (staticMode) {
+    if (isDemoCustomer(phone)) {
+      // Demo customer: the fixed test OTP only (no SMS was sent).
+      if (String(otp) !== TEST_OTP()) return res.status(400).json({ success: false, message: 'Invalid OTP' });
+    } else if (staticMode) {
       if (otp !== staticOtp) return res.status(400).json({ success: false, message: 'Invalid OTP' });
     } else {
       // Real OTP: must match the code stored at sendOtp and not be expired.
