@@ -123,7 +123,9 @@ async function evaluate(location, dates, cfg) {
     const wd = weekdayOf(d);
     res.gardeners = pool.filter(g => onDuty(g, wd)).length;
     res.capacity = res.gardeners * cap;
-    if (!res.gardeners) res.reason = 'No gardener serves your area on this day';
+    // Policy off (default): any day is bookable; ops assign if nobody is free.
+    if (Number(cfg.dispatch.require_free_gardener) !== 1) res.available = true;
+    else if (!res.gardeners) res.reason = 'No gardener serves your area on this day';
     else if (res.booked >= res.capacity) res.reason = 'Fully booked on this day';
     else res.available = true;
     out.set(d, res);

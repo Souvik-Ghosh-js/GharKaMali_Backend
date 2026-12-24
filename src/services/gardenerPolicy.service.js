@@ -92,6 +92,10 @@ const DEFAULT_POLICY = {
     // Visits one gardener can take in a 9–6 day; drives the availability
     // check customers see before paying for a monthly plan.
     daily_visit_capacity: 6,
+    // 1 = customers can only book a time (and monthly-plan day) when a
+    // gardener is free. 0 (default, 24 Dec 2026) = they can book any open
+    // time; if nobody accepts the job, ops assign a gardener from the panel.
+    require_free_gardener: 0,
     // RETIRED (founder decision 6, 16 Dec 2026): ranking is now the strict
     // policy 5.4 order — 1-km distance band, then rating, then longest wait
     // since last job. Kept only so saved configs / the admin form still load.

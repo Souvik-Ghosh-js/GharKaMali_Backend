@@ -21,13 +21,13 @@ const DEMO_GARDENERS = [
 const DEMO_PHONES = DEMO_GARDENERS.map((d) => d.phone);
 const PAUSE_REASON = 'Demo account: no real customer jobs';
 
-// Demo CUSTOMER login (23 Dec 2026) — for app-store review and walkthroughs.
-// Signs in to the customer app and website with the same fixed test OTP; no SMS
-// is sent. Not 9999999999: that is one of OLD_TEST_PHONES below, which the
-// one-time cleanup removes. The login is public knowledge, so anyone using it
-// sees this account's own addresses and bookings — keep real data off it.
+// Demo CUSTOMER login (23 Dec 2026; number changed to 9999999999 on 24 Dec) —
+// for app-store review and walkthroughs. Signs in to the customer app and
+// website with the same fixed test OTP; no SMS is sent. The login is public
+// knowledge, so anyone using it sees this account's own addresses and bookings
+// — keep real data off it.
 const DEMO_CUSTOMERS = [
-  { phone: '9333333300', name: 'Demo Customer' },
+  { phone: '9999999999', name: 'Demo Customer' },
 ];
 const DEMO_CUSTOMER_PHONES = DEMO_CUSTOMERS.map((d) => d.phone);
 
@@ -35,10 +35,24 @@ async function ensureDemoCustomers() {
   const { User } = require('../models');
   const created = [];
   for (const d of DEMO_CUSTOMERS) {
-    if (await User.findOne({ where: { phone: d.phone }, attributes: ['id'] })) continue;
+    const existing = await User.findOne({ where: { phone: d.phone } });
+    if (existing) {
+      if (existing.role !== 'customer') {
+        console.warn(`[demo] ${d.phone} is already a ${existing.role} account (not a customer), so the demo customer login cannot use it`);
+        continue;
+      }
+      // A plain customer row (e.g. left by an OTP request) becomes the demo account.
+      const patch = {};
+      if (!existing.is_active) patch.is_active = true;
+      if (!existing.name || existing.name === 'Customer') patch.name = d.name;
+      if (Object.keys(patch).length) await existing.update(patch);
+      continue;
+    }
+    // GKM + last 6 digits may still be held by an old, deactivated account.
+    let referral_code = `GKM${d.phone.slice(-6)}`;
+    if (await User.findOne({ where: { referral_code }, attributes: ['id'] })) referral_code = `DEMO${Date.now().toString(36).toUpperCase()}`;
     await User.create({
-      name: d.name, phone: d.phone, role: 'customer', is_active: true, is_approved: true,
-      referral_code: `GKM${d.phone.slice(-6)}`,
+      name: d.name, phone: d.phone, role: 'customer', is_active: true, is_approved: true, referral_code,
     });
     created.push(d.phone);
   }
@@ -77,12 +91,15 @@ async function ensureDemoGardeners() {
 }
 
 // One-time removal of the OLD test-login accounts (founder request, 16 Dec
-// 2026): 9999999999 and 9333333333 used to log in with the fixed OTP. Same
+// 2026): 9999999999 and 9333333333 used to log in with the fixed OTP.
+// 9999999999 is now the demo customer (24 Dec), so it is no longer on the list:
+// the cleanup already ran on prod, and on a fresh DB it would delete the demo
+// account created just before it. Same
 // rules as admin "Delete gardener": an account with any history (bookings,
 // payouts, rewards, tips) is deactivated and its phone freed instead, so past
 // invoices and records stay intact; one with active bookings is skipped and
 // logged. Staff accounts are never touched. Runs once (SystemSetting flag).
-const OLD_TEST_PHONES = ['9999999999', '9333333333'];
+const OLD_TEST_PHONES = ['9333333333'];
 const CLEANUP_KEY = 'cleanup.old_test_accounts_v1';
 
 async function removeOldTestAccounts() {

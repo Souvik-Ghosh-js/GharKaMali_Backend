@@ -10,8 +10,8 @@ const { resolveGeofence } = require('../utils/geo');
 // DEMO logins: only the three demo gardener accounts (one per engagement model,
 // see demoAccounts.service — created at boot, job offers paused). For these
 // numbers no OTP is sent and the fixed OTP below is accepted. Nothing
-// self-provisions. The old test numbers (9999999999 / 9333333333, and any
-// TEST_LOGIN_PHONES list) no longer bypass OTP. TEST_LOGIN_OTP overrides the
+// self-provisions. The old test number 9333333333 (and any TEST_LOGIN_PHONES
+// list) no longer bypasses OTP; 9999999999 is now the demo CUSTOMER (below). TEST_LOGIN_OTP overrides the
 // code; TEST_LOGIN_DISABLED=true switches demo logins off.
 const TEST_OTP = () => process.env.TEST_LOGIN_OTP || '123456';
 const isTestPhone = (phone) => {

@@ -239,7 +239,12 @@ async function checkGardener(gardenerId, booking, cfg, mode = 'accept', { transa
 // ── Slot check (One-Time §4/§7) ──────────────────────────────────────────────
 // A slot is open when the gardeners free at that time outnumber the other
 // unassigned bookings already competing for the same window in the area.
+// Policy switch dispatch.require_free_gardener: off = customers may book any
+// time even when no gardener is free (ops assign one from the panel).
+const requireFreeGardener = (cfg) => Number(cfg?.dispatch?.require_free_gardener) === 1;
+
 async function slotOpen(booking, cfg) {
+  if (!requireFreeGardener(cfg)) return { open: true, free: null, competing: 0, unchecked: true };
   const { list, win } = await eligibleGardeners(booking, cfg, { radiusKm: cfg.dispatch.radius_km, mode: 'plan' });
   if (!list.length) return { open: false, free: 0, competing: 0 };
   const gid = booking.geofence_id || booking.zone_id;
@@ -268,6 +273,14 @@ const STANDARD_SLOTS = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '1
 // and for 409 alternatives).
 async function openSlots(base, date, cfg, slots = STANDARD_SLOTS) {
   const out = [];
+  if (!requireFreeGardener(cfg)) {
+    // No gardener check: every slot, minus today's that start within the hour.
+    const { todayIST, nowIST } = require('../utils/time');
+    const d = dateStr(date);
+    if (d < todayIST()) return out;
+    const nowMin = toMin(nowIST().format('HH:mm'));
+    return slots.filter((s) => d !== todayIST() || toMin(s) > nowMin + 60);
+  }
   for (const s of slots) {
     const r = await slotOpen({ ...base, id: base.id || null, scheduled_date: date, scheduled_time: `${s}:00` }, cfg);
     if (r.open) out.push(s);
@@ -296,6 +309,6 @@ async function slotAlternatives(base, cfg, { days = 3 } = {}) {
 
 module.exports = {
   ACTIVE_JOB_STATUSES, haversineKm, toMin, fmtMin, startMs, jobWindow, overlaps, bufferMinutes,
-  loadDayContext, ineligibleReason, eligibleGardeners, checkGardener, slotOpen, openSlots, slotAlternatives,
+  loadDayContext, ineligibleReason, eligibleGardeners, checkGardener, slotOpen, openSlots, slotAlternatives, requireFreeGardener,
   STANDARD_SLOTS, weekdayOf,
 };
