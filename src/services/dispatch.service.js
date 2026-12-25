@@ -268,6 +268,18 @@ function withinLead(booking, cfg) {
 async function startDispatch(bookingId, { round, force, priorityGardenerId } = {}) {
   const booking = await Booking.findByPk(bookingId);
   if (!booking) return;
+  // Supervisor visits stay in the ops queue; force-restart must not offer them to gardeners.
+  if (booking.service_type === 'site-visit') {
+    if (booking.status !== 'pending' || booking.gardener_id || booking.payment_status !== 'paid') return;
+    if (booking.dispatch_state !== 'unassigned') {
+      await booking.update({ dispatch_state: 'unassigned', dispatch_started_at: booking.dispatch_started_at || new Date() });
+      await log(booking.id, { reason: 'supervisor_assignment_required' }, 'Supervisor site visit requires manual ops assignment');
+      alertOps('Supervisor Site Visit Needs Assignment',
+        `Paid site visit ${booking.booking_number} (${booking.scheduled_date} ${timeLabel(booking.scheduled_time)}) needs a supervisor assignment.`,
+        { booking_id: booking.id, reason: 'supervisor_assignment_required' });
+    }
+    return;
+  }
   if (!(await dispatchable(booking, { force }))) return;
   const cfg = await getPolicy();
   if (!force && !withinLead(booking, cfg)) return; // the tick sweeps it in later

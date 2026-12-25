@@ -72,6 +72,7 @@ async function standaloneServices() {
       service_type: slug, name: def.name, addon_id: row.id,
       price: Number(row.standalone_price) > 0 ? Number(row.standalone_price) : Number(row.price),
       addon_price: Number(row.price), description: row.description || null, terms: row.terms || null,
+      price_includes_tax: !!def.price_includes_tax,
     });
   }
   return out;

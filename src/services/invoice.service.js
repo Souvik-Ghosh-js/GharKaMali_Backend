@@ -183,7 +183,9 @@ async function buildBookingInvoiceV2(id, snap) {
   const inputs = snap.lines.map((l) => ({
     description: l.discount > 0 ? `${l.description} (incl. coupon −${RS}${Number(l.discount).toFixed(2)})` : l.description,
     hsn: l.hsn || '', qty: l.qty || 1, unit: l.unit || 'Nos',
-    unitPrice: Number(l.unit_price) || 0,
+    unitPrice: l.tax_inclusive
+      ? (Number(l.taxable) || 0) / (Number(l.qty) || 1)
+      : Number(l.unit_price) || 0,
     taxableOverride: Number(l.taxable) || 0,
     gstRate: Number(l.gst_rate) || 0,
   }));

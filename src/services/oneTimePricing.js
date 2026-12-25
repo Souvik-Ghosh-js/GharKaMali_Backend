@@ -309,6 +309,7 @@ function quoteFromInputs(inputs) {
     kind: 'service', ref: inputs.service_type || null,
     description: svc.description, hsn: svc.hsn, unit: svc.unit || 'Visit',
     qty: 1, unit_price: serviceAmount, gross: serviceAmount, gst_rate: svc.gst_rate ?? 18,
+    tax_inclusive: svc.tax_inclusive === true,
     coupon_eligible: true,
   });
   if (inputs.vermicompost) {
@@ -354,15 +355,19 @@ function quoteFromInputs(inputs) {
 
   const sumKind = (k) => round2(priced.filter((l) => l.kind === k).reduce((s, l) => s + l.gross, 0));
   const vLine = priced.find((l) => l.kind === 'vermicompost');
+  const serviceTaxRate = Number(svc.gst_rate ?? 18);
+  const serviceBaseAmount = svc.tax_inclusive
+    ? round2((serviceAmount * 100) / (100 + serviceTaxRate))
+    : serviceAmount;
   return {
     ok: true,
     plants: svc.plants,
     service_type: inputs.service_type || null,
     pricing_mode: svc.pricing_mode || 'plant_slab',
     service: {
-      amount: serviceAmount, raw_amount: serviceAmount, plants: svc.plants,
+      amount: serviceBaseAmount, raw_amount: serviceAmount, plants: svc.plants,
       slab: svc.slab || null, description: svc.description, hsn: svc.hsn,
-      pricing_mode: svc.pricing_mode || 'plant_slab',
+      pricing_mode: svc.pricing_mode || 'plant_slab', price_includes_tax: svc.tax_inclusive === true,
     },
     vermicompost: inputs.vermicompost
       ? { kg: inputs.vermicompost.kg, amount: round2(inputs.vermicompost.amount), gst_rate: vLine.gst_rate, hsn: vLine.hsn }
@@ -416,7 +421,7 @@ function buildQuote({
     const plants = Math.max(0, parseInt(plantCount, 10) || 0);
     service = {
       pricing_mode: 'catalogue', plants, slab: null, amount: round2(catalogueService.amount),
-      description: catalogueService.name,
+      description: catalogueService.name, tax_inclusive: catalogueService.price_includes_tax === true,
     };
   } else {
     const sc = serviceCharge(plantCount, pricing);

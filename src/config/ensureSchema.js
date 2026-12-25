@@ -327,6 +327,15 @@ const STATEMENTS = [
           'A pest inspection is part of every visit. Treatment is a separate paid service. Severe infestations may need a follow-up treatment, charged separately.',
           NOW(), NOW()
    FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM addon_services WHERE service_key = 'pest_control')`,
+  // Green Makeover booking fee: the fixed ₹399 catalogue price includes GST.
+  `INSERT INTO addon_services (name, description, price, duration_mins, is_active, category, service_key, unit, terms, created_at, updated_at)
+   SELECT 'Supervisor Site Visit', 'Supervisor visit for a garden space assessment and written setup quote', 399, 45, 1, 'setup', 'site_visit', 'Visit',
+          'The ₹399 fee includes GST and is adjusted against the final setup bill.',
+          NOW(), NOW()
+   FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM addon_services WHERE service_key = 'site_visit')`,
+  // Existing HSN masters keep their admin-managed rows; add the site-visit key
+  // to the existing landscape-design SAC mapping without duplicating it.
+  "UPDATE hsn_master SET applies_to = CONCAT_WS(',', NULLIF(TRIM(applies_to), ''), 'service:site-visit') WHERE code = '998328' AND FIND_IN_SET('service:site-visit', REPLACE(COALESCE(applies_to, ''), ' ', '')) = 0",
   // Vermicompost sold in the shop: unbranded organic manure, HSN 31010099 at
   // 0% (ruling D3) — the master rate applies once the product carries the code.
   "UPDATE products SET hsn_code = '31010099' WHERE hsn_code IS NULL AND LOWER(name) LIKE '%vermicompost%'",

@@ -1,10 +1,10 @@
 const sharp = require('sharp');
 const path = require('path');
-const fs = require('fs');
+const fs = require('fs')
 
 async function testAi() {
   const aiService = require('./src/services/ai.service');
-  
+
   // Create a dummy image
   const testImagePath = path.join(__dirname, 'test_plant.png');
   await sharp({

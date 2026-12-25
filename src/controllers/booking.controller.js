@@ -104,7 +104,7 @@ exports.checkGardenerAvailabilityInternal = checkGardenerAvailabilityInternal;
 // Check availability based on gardener schedules
 exports.checkAvailability = async (req, res) => {
   try {
-    const { date, gardener_id, geofence_id } = req.query;
+    const { date, gardener_id, geofence_id, service_type } = req.query;
     if (!date) return res.status(400).json({ success: false, message: 'Date is required' });
 
     // Admin-blocked day: no slots, and tell the clients why. `data` is an
@@ -122,8 +122,13 @@ exports.checkAvailability = async (req, res) => {
     // Check if any gardeners are assigned to this zone at all
     // (Only when bookings need a free gardener — policy dispatch.require_free_gardener.)
     let noGardenersInZone = false;
+<<<<<<< Updated upstream
     const needFree = require('../services/dispatchEligibility').requireFreeGardener(await require('../services/gardenerPolicy.service').getPolicy());
     if (needFree && geofence_id && !gardener_id) {
+=======
+    const supervisorSiteVisit = service_type === 'site-visit';
+    if (geofence_id && !gardener_id && !supervisorSiteVisit) {
+>>>>>>> Stashed changes
       const zoneCount = await GardenerZone.count({ where: { geofence_id } });
       if (zoneCount === 0) noGardenersInZone = true;
     }
@@ -134,7 +139,9 @@ exports.checkAvailability = async (req, res) => {
     const lat = req.query.service_latitude ?? req.query.lat ?? req.query.latitude;
     const lng = req.query.service_longitude ?? req.query.lng ?? req.query.longitude;
     let slots;
-    if (geofence_id || (lat != null && lng != null)) {
+    if (supervisorSiteVisit) {
+      slots = require('../services/dispatchEligibility').STANDARD_SLOTS;
+    } else if (geofence_id || (lat != null && lng != null)) {
       const elig = require('../services/dispatchEligibility');
       const cfg = await require('../services/gardenerPolicy.service').getPolicy();
       const base = { id: null, geofence_id: geofence_id ? parseInt(geofence_id) : null, service_latitude: lat, service_longitude: lng, booking_type: 'ondemand' };
@@ -346,15 +353,16 @@ exports.createBooking = async (req, res) => {
     const elig = require('../services/dispatchEligibility');
     const policyCfg = await require('../services/gardenerPolicy.service').getPolicy();
     const slotProbe = {
-      id: null, booking_type: 'ondemand', scheduled_date, scheduled_time: scheduled_time ? String(scheduled_time) : null,
+      id: null, booking_type: 'ondemand', service_type: priced.serviceType, scheduled_date, scheduled_time: scheduled_time ? String(scheduled_time) : null,
       geofence_id: activeZoneId, zone_id: activeZoneId, service_latitude, service_longitude, extra_time_minutes: 0,
     };
     let preferredOk = false;
-    if (preferred_gardener_id) {
+    const supervisorSiteVisit = priced.serviceType === 'site-visit';
+    if (preferred_gardener_id && !supervisorSiteVisit) {
       const inZone = await GardenerZone.findOne({ where: { gardener_id: preferred_gardener_id, geofence_id: activeZoneId } });
       preferredOk = !!inZone && !(await elig.checkGardener(parseInt(preferred_gardener_id), slotProbe, policyCfg, 'plan'));
     }
-    if (!preferredOk) {
+    if (!preferredOk && !supervisorSiteVisit) {
       const slot = await elig.slotOpen(slotProbe, policyCfg);
       if (!slot.open) {
         const alternatives = await elig.slotAlternatives(slotProbe, policyCfg);
@@ -380,7 +388,7 @@ exports.createBooking = async (req, res) => {
         };
 
         // 1. Try preferred gardener first (must be in zone and free)
-        if (preferred_gardener_id) {
+        if (preferred_gardener_id && !supervisorSiteVisit) {
           const inZone = await GardenerZone.findOne({ where: { gardener_id: preferred_gardener_id, geofence_id: activeZoneId }, transaction: t });
           const g = inZone ? await GardenerProfile.findOne({ where: { user_id: preferred_gardener_id, is_available: true }, transaction: t }) : null;
           if (g && await isGardenerFreeAtSlot(preferred_gardener_id)) gardener_id = preferred_gardener_id;
@@ -390,7 +398,11 @@ exports.createBooking = async (req, res) => {
         // unassigned and the wave dispatch engine offers it to ranked gardeners
         // who accept it themselves (Dispatch Spec, 15 Dec ruling). We only
         // sanity-check that the zone has gardeners at all.
+<<<<<<< Updated upstream
         if (!gardener_id && elig.requireFreeGardener(policyCfg)) {
+=======
+        if (!gardener_id && !supervisorSiteVisit) {
+>>>>>>> Stashed changes
           const zoneGardenerCount = await GardenerZone.count({ where: { geofence_id: activeZoneId }, transaction: t });
           if (zoneGardenerCount === 0) {
             const e = new Error('No gardeners are available in your area. Please try again later or contact support.');

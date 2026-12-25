@@ -186,7 +186,10 @@ async function catalogueService(serviceType) {
   const row = await AddOnService.findOne({ where: { service_key: def.service_key, is_active: true }, order: [['id', 'ASC']] });
   if (!row) throw httpError(400, `${def.name} can't be booked online right now. Please contact support.`, { code: 'SERVICE_UNAVAILABLE' });
   const amount = row.standalone_price != null && Number(row.standalone_price) > 0 ? Number(row.standalone_price) : Number(row.price);
-  return { name: def.name, amount: r2(amount), addon_id: row.id, terms: row.terms || null };
+  return {
+    name: def.name, amount: r2(amount), addon_id: row.id, terms: row.terms || null,
+    price_includes_tax: !!def.price_includes_tax,
+  };
 }
 
 // ── Full booking price ───────────────────────────────────────────────────────
@@ -225,6 +228,11 @@ async function priceBooking(input) {
     serviceType = types.serviceTypeFromNotes(customer_notes) || types.DEFAULT_SERVICE_TYPE;
   }
 
+  const isSiteVisit = serviceType === 'site-visit';
+  if (isSiteVisit && (vermicompost_kg || (addons && addons.length) || (products && products.length))) {
+    throw httpError(400, 'Supervisor site visits cannot include add-ons, vermicompost or store products.', { code: 'SITE_VISIT_EXTRAS_NOT_ALLOWED' });
+  }
+
   await hsn.ready();
   const pricing = P.zonePricing(zone);
   const [addonLines, productLines, catalogue] = await Promise.all([
@@ -232,7 +240,7 @@ async function priceBooking(input) {
     loadProductLines(products, zone),
     explicit ? catalogueService(serviceType) : Promise.resolve(null),
   ]);
-  const surcharges = await P.getActiveSurcharges();
+  const surcharges = isSiteVisit ? [] : await P.getActiveSurcharges();
   const args = {
     pricing, plantCount: plant_count, vermicompostKg: vermicompost_kg, surcharges, date,
     addons: addonLines, products: productLines, serviceType, catalogueService: catalogue,
