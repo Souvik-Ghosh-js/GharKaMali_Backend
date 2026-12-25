@@ -3748,3 +3748,22 @@ router.post('/admin/notifications/delete', authenticate, authorize('admin'), asy
     res.json({ success: true, message: `Deleted ${deleted} notification${deleted === 1 ? '' : 's'}`, data: { deleted } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+
+// ── Booking address correction (25 Dec 2026) ──────────────────────────────────
+// PATCH /admin/bookings/:id/address { service_address }
+// Ops fix a missing / placeholder address (e.g. with the address Google finds
+// for the booking pin). Invoices re-render with it on the next download.
+router.patch('/admin/bookings/:id/address', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { Booking } = require('../models');
+    const { isPlaceholder } = require('../utils/serviceAddress');
+    const addr = String(req.body?.service_address || '').replace(/\s+/g, ' ').trim();
+    if (addr.length < 5 || isPlaceholder(addr)) return res.status(400).json({ success: false, message: 'Enter the full address' });
+    if (addr.length > 500) return res.status(400).json({ success: false, message: 'Address is too long (500 characters max)' });
+    const b = await Booking.findByPk(req.params.id);
+    if (!b) return res.status(404).json({ success: false, message: 'Booking not found' });
+    // (The /admin audit middleware records who changed it.)
+    await b.update({ service_address: addr });
+    res.json({ success: true, message: 'Address updated — re-download the invoice for the corrected copy', data: { id: b.id, service_address: addr } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});

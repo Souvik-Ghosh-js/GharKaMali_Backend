@@ -148,6 +148,18 @@ function reconcileRows(rows, intra, targetGrand) {
 
 // ── BUILDERS ─────────────────────────────────────────────────────────────────
 
+
+// Bill-to address: never print the app's "Saved Address" placeholder — fall
+// back to the customer's saved address near the pin, else the pin itself.
+async function billAddress(rec, userId) {
+  try {
+    return await require('../utils/serviceAddress').resolveServiceAddress(userId, {
+      service_address: rec.service_address,
+      service_latitude: rec.service_latitude, service_longitude: rec.service_longitude,
+    });
+  } catch (_) { return rec.service_address; }
+}
+
 async function buildBookingInvoice(id) {
   await hsnMaster.ready();
   const probe = await Booking.findByPk(id, { attributes: ['id', 'pricing_snapshot', 'coupon_pre_tax'] });
@@ -219,7 +231,7 @@ async function buildBookingInvoiceV2(id, snap) {
     paymentMode: 'Online', paymentStatus: (b.payment_status || 'PAID').toUpperCase(),
     billTo: {
       name: custName || 'Customer',
-      lines: [b.service_address, [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
+      lines: [await billAddress(b, b.customer_id), [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
       phone: c?.phone, gstin: null,
     },
     serviceDetails: {
@@ -365,7 +377,7 @@ async function buildLegacyBookingInvoice(id) {
     paymentMode: 'Online', paymentStatus: (b.payment_status || 'PAID').toUpperCase(),
     billTo: {
       name: custName || 'Customer',
-      lines: [b.service_address, [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
+      lines: [await billAddress(b, b.customer_id), [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
       phone: c?.phone, gstin: null,
     },
     serviceDetails: {
@@ -457,7 +469,7 @@ async function buildSubscriptionInvoice(id) {
     paymentMode: 'Online', paymentStatus: (s.status || 'ACTIVE').toUpperCase(),
     billTo: {
       name: subCustName || 'Customer',
-      lines: [s.service_address, [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
+      lines: [await billAddress(s, s.user_id || s.customer_id), [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
       phone: c?.phone, gstin: null,
     },
     serviceDetails: {
@@ -565,7 +577,7 @@ async function buildRenewalInvoice(id) {
     paymentStatus: 'PAID',
     billTo: {
       name: (c?.name || '').trim() || 'Customer',
-      lines: [s.service_address, [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
+      lines: [await billAddress(s, s.user_id || s.customer_id), [c?.city, c?.state].filter(Boolean).join(', '), c?.pincode].filter(Boolean),
       phone: c?.phone, gstin: null,
     },
     serviceDetails: {
