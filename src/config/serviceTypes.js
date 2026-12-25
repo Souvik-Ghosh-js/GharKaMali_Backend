@@ -17,6 +17,7 @@ const DEFAULT_SERVICE_TYPE = 'one-time-plant-care';
 const SERVICE_TYPES = {
   'one-time-plant-care': { name: 'Gardening & Plant Maintenance Service', pricing: 'plant_slab' },
   'plant-pest-control': { name: 'Plant Pest Control Treatment', pricing: 'catalogue', service_key: 'pest_control' },
+  'site-visit': { name: 'Supervisor Site Visit', pricing: 'catalogue', service_key: 'site_visit' },
   'landscape-design': { name: 'Landscape Design', pricing: 'plant_slab' },
   'balcony-garden-setup': { name: 'Balcony Garden Setup', pricing: 'plant_slab' },
   'terrace-garden-setup': { name: 'Terrace Garden Setup', pricing: 'plant_slab' },

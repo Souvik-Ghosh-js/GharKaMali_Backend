@@ -137,7 +137,7 @@ exports.checkAvailability = async (req, res) => {
     if (geofence_id || (lat != null && lng != null)) {
       const elig = require('../services/dispatchEligibility');
       const cfg = await require('../services/gardenerPolicy.service').getPolicy();
-      const base = { id: null, geofence_id: geofence_id ? parseInt(geofence_id) : null, service_latitude: lat, service_longitude: lng, booking_type: 'ondemand' };
+      const base = { id: null, geofence_id: geofence_id ? parseInt(geofence_id) : null, service_latitude: lat, service_longitude: lng, booking_type: 'ondemand', service_type: req.query.service_type || null };
       if (gardener_id) {
         slots = [];
         for (const s of elig.STANDARD_SLOTS) {
@@ -346,7 +346,7 @@ exports.createBooking = async (req, res) => {
     const elig = require('../services/dispatchEligibility');
     const policyCfg = await require('../services/gardenerPolicy.service').getPolicy();
     const slotProbe = {
-      id: null, booking_type: 'ondemand', scheduled_date, scheduled_time: scheduled_time ? String(scheduled_time) : null,
+      id: null, booking_type: 'ondemand', service_type: priced.serviceType, scheduled_date, scheduled_time: scheduled_time ? String(scheduled_time) : null,
       geofence_id: activeZoneId, zone_id: activeZoneId, service_latitude, service_longitude, extra_time_minutes: 0,
     };
     let preferredOk = false;

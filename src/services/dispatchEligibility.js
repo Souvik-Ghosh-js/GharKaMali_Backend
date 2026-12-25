@@ -61,15 +61,22 @@ async function zoneVisitMinutes(geofenceId) {
 }
 
 // { start, end, lat, lng } in minutes since IST midnight for a booking-like object.
-// Base length comes from the plant count (config/visitDuration — the service
-// time table, max 4 h); bookings without a plant count keep the zone's
-// visit_minutes. Paid extra time is added on top, never past 4 hours.
+// Site visits are a fixed 45-minute slot. Otherwise the base length comes from
+// the plant count (config/visitDuration — the service time table, max 4 h);
+// bookings without a plant count keep the zone's visit_minutes. Paid extra
+// time is added on top, never past 4 hours.
+const SITE_VISIT_MINUTES = 45;
 async function jobWindow(b) {
-  const { visitMinutesFor, MAX_VISIT_MINUTES } = require('../config/visitDuration');
   const start = toMin(b.scheduled_time) ?? toMin('09:00');
-  const plants = (parseInt(b.plant_count) || 0) + (parseInt(b.extra_plants) || 0);
-  const base = plants > 0 ? visitMinutesFor(plants) : await zoneVisitMinutes(b.geofence_id || b.zone_id);
-  const dur = Math.min(MAX_VISIT_MINUTES, base + (parseInt(b.extra_time_minutes) || 0));
+  let dur;
+  if (b.service_type === 'site-visit') {
+    dur = SITE_VISIT_MINUTES;
+  } else {
+    const { visitMinutesFor, MAX_VISIT_MINUTES } = require('../config/visitDuration');
+    const plants = (parseInt(b.plant_count) || 0) + (parseInt(b.extra_plants) || 0);
+    const base = plants > 0 ? visitMinutesFor(plants) : await zoneVisitMinutes(b.geofence_id || b.zone_id);
+    dur = Math.min(MAX_VISIT_MINUTES, base + (parseInt(b.extra_time_minutes) || 0));
+  }
   const c = coords(b.service_latitude, b.service_longitude);
   return { start, end: start + dur, duration: dur, lat: c?.lat ?? null, lng: c?.lng ?? null };
 }
@@ -92,7 +99,7 @@ async function loadDayContext(date, gardenerIds, { excludeBookingId = null, with
 
   const jobs = await Booking.findAll({
     where: { gardener_id: { [Op.in]: gardenerIds }, scheduled_date: date, status: { [Op.in]: CAPACITY_STATUSES }, ...notSelf },
-    attributes: ['id', 'gardener_id', 'status', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+    attributes: ['id', 'gardener_id', 'status', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_type', 'service_latitude', 'service_longitude'],
     transaction,
   });
   for (const j of jobs) {
@@ -107,7 +114,7 @@ async function loadDayContext(date, gardenerIds, { excludeBookingId = null, with
       include: [{
         model: Booking, as: 'booking', required: true,
         where: { scheduled_date: date, status: 'pending', gardener_id: null, ...notSelf },
-        attributes: ['id', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+        attributes: ['id', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_type', 'service_latitude', 'service_longitude'],
       }],
       transaction,
     });
@@ -256,7 +263,7 @@ async function slotOpen(booking, cfg) {
       [Op.or]: [{ payment_status: 'paid' }, { booking_type: 'subscription' }],
       dispatch_state: { [Op.or]: [null, { [Op.ne]: 'unassigned' }] },
     },
-    attributes: ['id', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+    attributes: ['id', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_type', 'service_latitude', 'service_longitude'],
   });
   let competing = 0;
   for (const r of competingRows) {

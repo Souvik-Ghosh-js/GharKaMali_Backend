@@ -300,6 +300,18 @@ test('landscape / setup service types invoice under SAC 998328', () => {
   assert.equal(q.service.amount, 599);
 });
 
+test('supervisor site visit is a fixed ₹399 catalogue service under SAC 998328', () => {
+  const q = P.buildQuote({
+    pricing: zoneA, plantCount: 0, serviceType: 'site-visit',
+    catalogueService: { name: 'Supervisor Site Visit', amount: 399 }, date: '2026-12-10',
+  });
+  assert.equal(q.ok, true);
+  assert.equal(q.pricing_mode, 'catalogue');
+  assert.equal(q.service.amount, 399);
+  assert.equal(q.service.hsn, '998328');
+  assert.equal(require('../src/config/serviceTypes').SERVICE_TYPES['site-visit'].service_key, 'site_visit');
+});
+
 // ── Frozen price ────────────────────────────────────────────────────────────
 test('confirmed bookings keep their price: snapshot re-prices identically after a table change', () => {
   const q = P.buildQuote({ pricing: zoneA, plantCount: 25, date: '2026-12-01' });

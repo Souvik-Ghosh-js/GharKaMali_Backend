@@ -22,6 +22,9 @@
 //     offering them that early would ask gardeners to commit before leave and
 //     day choices are known, while 3 days still leaves room for all 3 waves
 //     (≤ 1 h at the 20-min window), ops escalation and a reschedule.
+//   • site visits (service_type 'site-visit'): never auto-dispatched — paid
+//     bookings are routed to the ops queue (dispatch_state 'unassigned') for
+//     manual assignment from the dispatch monitor.
 //
 // Rounds: a booking normally lives in round 1. Re-dispatch (gardener cancels,
 // no-show, customer reschedule, ops restart) starts round N+1: everyone may be
@@ -241,8 +244,10 @@ async function advance(booking, cfg) {
 
 // May this booking be dispatched at all? One-time bookings must be paid;
 // subscription visits need their subscription active. `force` = ops override.
+// Site visits are never auto-dispatched — ops assigns them by hand.
 async function dispatchable(booking, { force } = {}) {
   if (booking.status !== 'pending' || booking.gardener_id) return false;
+  if (booking.service_type === 'site-visit') return false;
   if (force) return true;
   if (booking.booking_type === 'subscription') {
     if (!booking.subscription_id) return booking.payment_status === 'paid';
@@ -268,6 +273,16 @@ function withinLead(booking, cfg) {
 async function startDispatch(bookingId, { round, force, priorityGardenerId } = {}) {
   const booking = await Booking.findByPk(bookingId);
   if (!booking) return;
+  if (booking.service_type === 'site-visit') {
+    // Manual ops assignment only: once paid, park it in the ops queue.
+    if (booking.status === 'pending' && !booking.gardener_id
+        && (force || booking.payment_status === 'paid')
+        && booking.dispatch_state !== 'unassigned') {
+      await booking.update({ dispatch_state: 'unassigned' });
+      await log(booking.id, { reason: 'site_visit_manual_assignment' }, 'Site visit — routed to ops queue for manual assignment');
+    }
+    return;
+  }
   if (!(await dispatchable(booking, { force }))) return;
   const cfg = await getPolicy();
   if (!force && !withinLead(booking, cfg)) return; // the tick sweeps it in later
@@ -669,7 +684,7 @@ async function openOffersFor(gardenerId) {
     where: { gardener_id: gardenerId, status: 'offered' },
     include: [{
       model: Booking, as: 'booking',
-      attributes: ['id', 'booking_number', 'booking_type', 'scheduled_date', 'scheduled_time', 'plant_count', 'service_address',
+      attributes: ['id', 'booking_number', 'booking_type', 'service_type', 'scheduled_date', 'scheduled_time', 'plant_count', 'service_address',
         'base_amount', 'status', 'gardener_id', 'customer_notes', 'vermicompost_kg', 'geofence_id', 'zone_id', 'extra_time_minutes', 'extra_plants'],
       include: [{ model: BookingAddOn, as: 'addons', attributes: ['quantity'], include: [{ model: AddOnService, as: 'addon', attributes: ['name'] }] }]
     }],
@@ -717,7 +732,7 @@ async function openOffersFor(gardenerId) {
 module.exports = {
   startDispatch, tick, accept, decline, revokeOpenOffers, revokeGardenerOffers, openOffersFor,
   releaseAndRedispatch, onRescheduled, currentRound, tellCustomer, alertOps, markAlert, alerts, log,
-  maskAddress, timeLabel, INELIGIBLE_MESSAGES,
+  maskAddress, timeLabel, dispatchable, INELIGIBLE_MESSAGES,
   // Kept for existing callers; implemented in dispatchConduct.service.
   cancelAccepted: (...a) => require('./dispatchConduct.service').cancelAccepted(...a),
 };
