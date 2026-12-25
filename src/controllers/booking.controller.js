@@ -122,13 +122,10 @@ exports.checkAvailability = async (req, res) => {
     // Check if any gardeners are assigned to this zone at all
     // (Only when bookings need a free gardener — policy dispatch.require_free_gardener.)
     let noGardenersInZone = false;
-<<<<<<< Updated upstream
-    const needFree = require('../services/dispatchEligibility').requireFreeGardener(await require('../services/gardenerPolicy.service').getPolicy());
-    if (needFree && geofence_id && !gardener_id) {
-=======
+    // Supervisor site visits are assigned by ops, never gated on gardeners.
     const supervisorSiteVisit = service_type === 'site-visit';
-    if (geofence_id && !gardener_id && !supervisorSiteVisit) {
->>>>>>> Stashed changes
+    const needFree = require('../services/dispatchEligibility').requireFreeGardener(await require('../services/gardenerPolicy.service').getPolicy());
+    if (needFree && geofence_id && !gardener_id && !supervisorSiteVisit) {
       const zoneCount = await GardenerZone.count({ where: { geofence_id } });
       if (zoneCount === 0) noGardenersInZone = true;
     }
@@ -398,11 +395,7 @@ exports.createBooking = async (req, res) => {
         // unassigned and the wave dispatch engine offers it to ranked gardeners
         // who accept it themselves (Dispatch Spec, 15 Dec ruling). We only
         // sanity-check that the zone has gardeners at all.
-<<<<<<< Updated upstream
-        if (!gardener_id && elig.requireFreeGardener(policyCfg)) {
-=======
-        if (!gardener_id && !supervisorSiteVisit) {
->>>>>>> Stashed changes
+        if (!gardener_id && !supervisorSiteVisit && elig.requireFreeGardener(policyCfg)) {
           const zoneGardenerCount = await GardenerZone.count({ where: { geofence_id: activeZoneId }, transaction: t });
           if (zoneGardenerCount === 0) {
             const e = new Error('No gardeners are available in your area. Please try again later or contact support.');

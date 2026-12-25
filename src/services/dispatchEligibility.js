@@ -246,11 +246,8 @@ async function checkGardener(gardenerId, booking, cfg, mode = 'accept', { transa
 const requireFreeGardener = (cfg) => Number(cfg?.dispatch?.require_free_gardener) === 1;
 
 async function slotOpen(booking, cfg) {
-<<<<<<< Updated upstream
-  if (!requireFreeGardener(cfg)) return { open: true, free: null, competing: 0, unchecked: true };
-=======
   if (booking.service_type === 'site-visit') return { open: true, free: 1, competing: 0 };
->>>>>>> Stashed changes
+  if (!requireFreeGardener(cfg)) return { open: true, free: null, competing: 0, unchecked: true };
   const { list, win } = await eligibleGardeners(booking, cfg, { radiusKm: cfg.dispatch.radius_km, mode: 'plan' });
   if (!list.length) return { open: false, free: 0, competing: 0 };
   const gid = booking.geofence_id || booking.zone_id;
