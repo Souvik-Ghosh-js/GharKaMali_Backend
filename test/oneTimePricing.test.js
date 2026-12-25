@@ -5,6 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../src/services/oneTimePricing');
 const { priceLines, totals } = require('../src/utils/taxLines');
+const dispatchEligibility = require('../src/services/dispatchEligibility');
+const { SERVICE_DETAILS } = require('../src/config/serviceDetails');
+const { SITE_VISIT_SERVICES, serviceBookingType } = require('../src/config/serviceTypes');
 
 const zoneA = P.zonePricing({ id: 1, name: 'Noida' });
 const price = (n, z = zoneA) => P.serviceCharge(n, z).amount;
@@ -294,10 +297,54 @@ test('catalogue service type is priced from the catalogue, not the slab', () => 
   assert.equal(q.service.hsn, '998597');
 });
 
+test('site-visit catalogue price includes GST and stays at ₹399 total', () => {
+  const q = P.buildQuote({
+    pricing: zoneA, plantCount: 0, serviceType: 'site-visit',
+    catalogueService: { name: 'Supervisor Site Visit', amount: 399, price_includes_tax: true },
+    date: '2026-12-10',
+  });
+  assert.equal(q.ok, true);
+  assert.equal(q.service.hsn, '998328');
+  assert.equal(q.service.price_includes_tax, true);
+  assert.equal(q.service.amount, 338.14);
+  assert.equal(q.subtotal, 399);
+  assert.equal(q.gst_amount, 60.86);
+  assert.equal(q.total, 399);
+});
+
+test('site-visit dispatch window is fixed at 45 minutes', async () => {
+  const win = await dispatchEligibility.jobWindow({
+    service_type: 'site-visit', scheduled_time: '10:00',
+  });
+  assert.equal(win.duration, 45);
+  assert.equal(win.end - win.start, 45);
+});
+
 test('landscape / setup service types invoice under SAC 998328', () => {
   const q = P.buildQuote({ pricing: zoneA, plantCount: 20, serviceType: 'balcony-garden-setup', date: '2026-12-10' });
   assert.equal(q.service.hsn, '998328');
   assert.equal(q.service.amount, 599);
+});
+
+test('service booking metadata routes site visits, one-time services and monthly care', () => {
+  assert.deepEqual(SITE_VISIT_SERVICES, [
+    'balcony-garden-setup',
+    'terrace-garden-setup',
+    'kitchen-garden-setup',
+    'vertical-garden',
+    'lawn-maintenance',
+    'lawn-installation',
+    'landscape-design',
+    'office-plant-maintenance',
+    'society-garden-maintenance',
+  ]);
+  assert.equal(serviceBookingType('monthly-plant-care'), 'monthly');
+  assert.equal(serviceBookingType('plant-pest-control'), 'one_time');
+  assert.equal(serviceBookingType('plant-repotting'), 'one_time');
+  assert.equal(serviceBookingType('plant-doctor'), 'one_time');
+  assert.equal(serviceBookingType('plant-shifting'), 'one_time');
+  assert.ok(SERVICE_DETAILS.every((service) =>
+    ['site_visit', 'one_time', 'monthly'].includes(serviceBookingType(service.slug))));
 });
 
 // ── Frozen price ────────────────────────────────────────────────────────────

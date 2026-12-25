@@ -291,13 +291,15 @@ const requireOperational = async (req, res, next) => {
 // GET /service-details?slug=x     -> one service (404 when unknown)
 router.get('/service-details', (req, res) => {
   const { SERVICE_DETAILS } = require('../config/serviceDetails');
+  const { serviceBookingType } = require('../config/serviceTypes');
+  const withBooking = (service) => ({ ...service, booking: serviceBookingType(service.slug) });
   const slug = typeof req.query.slug === 'string' ? req.query.slug.trim().toLowerCase() : '';
   if (slug) {
     const svc = SERVICE_DETAILS.find((x) => x.slug === slug);
     if (!svc) return res.status(404).json({ success: false, message: 'Unknown service' });
-    return res.json({ success: true, data: svc });
+    return res.json({ success: true, data: withBooking(svc) });
   }
-  res.json({ success: true, data: SERVICE_DETAILS });
+  res.json({ success: true, data: SERVICE_DETAILS.map(withBooking) });
 });
 
 // Public — service time per visit by plant count (Change Request §2.2), for the

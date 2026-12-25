@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const crypto = require('crypto');
 const { Op } = require('sequelize');
+const { serviceBookingType } = require('../config/serviceTypes');
 
 const KEYS_SETTING = 'integration_api_keys';
 const DEFAULT_TTL_DAYS = 14;
@@ -272,6 +273,7 @@ async function listMine(user) {
     if (r.kind === 'service') {
       Object.assign(out, {
         service_type: r.service_slug, service_label: r.service_label, plant_count: r.plant_count,
+        booking: serviceBookingType(r.service_slug),
         preferred_date: r.preferred_date, preferred_time: r.preferred_time, address: r.address,
       });
     } else if (r.kind === 'product') {

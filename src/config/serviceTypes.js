@@ -14,9 +14,28 @@
 
 const DEFAULT_SERVICE_TYPE = 'one-time-plant-care';
 
+const SITE_VISIT_SERVICES = [
+  'balcony-garden-setup',
+  'terrace-garden-setup',
+  'kitchen-garden-setup',
+  'vertical-garden',
+  'lawn-maintenance',
+  'lawn-installation',
+  'landscape-design',
+  'office-plant-maintenance',
+  'society-garden-maintenance',
+];
+
+function serviceBookingType(slug) {
+  if (slug === 'site-visit' || SITE_VISIT_SERVICES.includes(slug)) return 'site_visit';
+  if (slug === 'monthly-plant-care') return 'monthly';
+  return 'one_time';
+}
+
 const SERVICE_TYPES = {
   'one-time-plant-care': { name: 'Gardening & Plant Maintenance Service', pricing: 'plant_slab' },
   'plant-pest-control': { name: 'Plant Pest Control Treatment', pricing: 'catalogue', service_key: 'pest_control' },
+  'site-visit': { name: 'Supervisor Site Visit', pricing: 'catalogue', service_key: 'site_visit', price_includes_tax: true },
   'landscape-design': { name: 'Landscape Design', pricing: 'plant_slab' },
   'balcony-garden-setup': { name: 'Balcony Garden Setup', pricing: 'plant_slab' },
   'terrace-garden-setup': { name: 'Terrace Garden Setup', pricing: 'plant_slab' },
@@ -64,4 +83,11 @@ function serviceTypeFromNotes(notes) {
   return null;
 }
 
-module.exports = { DEFAULT_SERVICE_TYPE, SERVICE_TYPES, isServiceType, serviceTypeFromNotes };
+module.exports = {
+  DEFAULT_SERVICE_TYPE,
+  SITE_VISIT_SERVICES,
+  SERVICE_TYPES,
+  isServiceType,
+  serviceBookingType,
+  serviceTypeFromNotes,
+};
