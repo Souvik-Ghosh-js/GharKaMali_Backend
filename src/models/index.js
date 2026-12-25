@@ -37,6 +37,9 @@ const User = sequelize.define('User', {
   is_approved: { type: DataTypes.BOOLEAN, defaultValue: false },
   profile_image: { type: DataTypes.STRING(500) },
   fcm_token: { type: DataTypes.STRING(500) },
+  // Customer "Clear all" / "Mark all read" times — hide / mark read broadcast rows (22 Dec change list).
+  notifications_cleared_at: { type: DataTypes.DATE, allowNull: true },
+  notifications_read_at: { type: DataTypes.DATE, allowNull: true },
   otp: { type: DataTypes.STRING(10) },
   otp_expires_at: { type: DataTypes.DATE },
   last_login: { type: DataTypes.DATE },
@@ -567,6 +570,8 @@ const ServicePlan = sequelize.define('ServicePlan', {
 // ─── SUBSCRIPTION ─────────────────────────────────────────────────────────────
 const Subscription = sequelize.define('Subscription', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  // When the customer confirmed the fixed visit dates/time at checkout (22 Dec change list).
+  schedule_accepted_at: { type: DataTypes.DATE, allowNull: true },
   customer_id: { type: DataTypes.INTEGER, allowNull: false },
   plan_id: { type: DataTypes.INTEGER, allowNull: false },
   zone_id: { type: DataTypes.INTEGER },

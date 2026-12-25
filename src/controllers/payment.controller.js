@@ -39,6 +39,11 @@ exports.rescheduleBooking = async (req, res) => {
     const new_date = req.body.new_date instanceof Date ? req.body.new_date.toISOString().slice(0, 10) : String(req.body.new_date || '').slice(0, 10);
     const booking = await Booking.findOne({ where: { id: booking_id, customer_id: req.user.id } });
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
+    // Monthly plan visits are on fixed dates and times (22 Dec change list).
+    // Admins can still move one from the dashboard.
+    if (booking.subscription_id) {
+      return res.status(400).json({ success: false, code: 'PLAN_VISIT_FIXED', message: "Monthly plan visits are on fixed dates and times and can't be rescheduled. For an emergency, please call support." });
+    }
     if (!['pending', 'assigned'].includes(booking.status)) {
       return res.status(400).json({ success: false, message: 'This visit can no longer be rescheduled. Please contact support.' });
     }
@@ -234,6 +239,11 @@ async function fulfillEntity(type, id, opts = {}) {
     // the visit bookings now that the money is real (idempotent, best-effort).
     try { await require('../services/monthlyPlans.service').scheduleSubscriptionVisits(id); }
     catch (e) { console.error('[monthlyPlans] visit scheduling at fulfilment failed:', e.message); }
+    // Tell the customer their fixed dates and time (matrix plans only).
+    try {
+      const sub = await Subscription.findByPk(id, { attributes: ['id', 'plan_snapshot'] });
+      if (sub?.plan_snapshot) await require('../services/monthlyPlans.service').notifyPlanSchedule(id);
+    } catch (e) { console.error('[monthlyPlans] schedule notify at fulfilment failed:', e.message); }
   }
   else if (type === 'order') await Order.update({ payment_status: 'paid', status: 'processing' }, { where: { id } });
 

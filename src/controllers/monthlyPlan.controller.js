@@ -19,7 +19,9 @@ exports.getOptions = async (req, res) => {
         matrix_version: m.version,
         weekend_surcharge: m.weekend_surcharge,
         gst_rate: m.gst_rate,
-        tiers: m.tiers.map((t) => ({
+        min_new_plants: monthly.minNewPlants(m),
+        // New plans only: smaller tiers exist just for renewals.
+        tiers: m.tiers.filter((t) => t.plants >= monthly.minNewPlants(m)).map((t) => ({
           plants: t.plants,
           compost_kg: t.compost_kg,
           // keys present = eligible visit frequencies for this quantity
@@ -35,7 +37,8 @@ exports.getOptions = async (req, res) => {
 // Pure calculation — public so the website can price before login.
 exports.quote = async (req, res) => {
   try {
-    const q = await monthly.quote(req.body || {});
+    const { renewal, ...body } = req.body || {}; // renewal is server-only
+    const q = await monthly.quote(body);
     res.json({ success: true, data: q });
   } catch (err) { fail(res, err.status || 500, err.message); }
 };
@@ -51,8 +54,15 @@ exports.subscribe = async (req, res) => {
       zone_id, geofence_id,
       service_latitude, service_longitude,
       flat_no, building, area, landmark, city, state, pincode,
-      payment_method, auto_renew, preferred_time,
+      payment_method, auto_renew, preferred_time, accept_fixed_schedule,
     } = req.body || {};
+    // Fixed visit dates/time confirmation (22 Dec change list). Saved when sent;
+    // required only once REQUIRE_FIXED_SCHEDULE_ACCEPT=true (after most
+    // customers have the app build with the checkbox).
+    const scheduleAccepted = accept_fixed_schedule === true || accept_fixed_schedule === 'true';
+    if (!scheduleAccepted && process.env.REQUIRE_FIXED_SCHEDULE_ACCEPT === 'true') {
+      return fail(res, 400, 'Please confirm that your visit dates and time are fixed.');
+    }
     // Never store the app's "Saved Address" placeholder as the plan address.
     const service_address = await require('../utils/serviceAddress').resolveServiceAddress(req.user.id, req.body || {});
 
@@ -111,6 +121,7 @@ exports.subscribe = async (req, res) => {
           }
         }
         const created = await Subscription.create({
+          schedule_accepted_at: scheduleAccepted ? new Date() : null,
           customer_id: req.user.id,
           plan_id: plan.id,
           zone_id: activeZoneId,
@@ -176,12 +187,7 @@ exports.subscribe = async (req, res) => {
         try {
           const notificationService = require('../services/notification.service');
           const customer = await User.findByPk(req.user.id);
-          await notificationService.notifyUser(req.user.id, {
-            title: '🎉 Monthly Plan Activated',
-            body: `Your ${q.plants}-plant monthly care plan (${q.visits} visits) is active. First visit: ${q.visit_dates[0]}.`,
-            type: 'success',
-            data: { subscription_id: subscription.id },
-          });
+          await monthly.notifyPlanSchedule(subscription.id); // dates, time + fixed-schedule wording
           await notificationService.notifyAdmins({
             title: '💎 New Monthly Plan',
             body: `${customer.name} booked ${q.plants} plants, ${q.visits} visits/month.`,

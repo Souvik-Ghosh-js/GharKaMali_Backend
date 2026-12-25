@@ -125,6 +125,11 @@ const STATEMENTS = [
   // MySQL keeps every existing ENUM value as the same string.
   "ALTER TABLE users MODIFY COLUMN role VARCHAR(30) NOT NULL DEFAULT 'customer'",
   'ALTER TABLE users ADD COLUMN permissions JSON NULL',
+  // 22 Dec change list: per-customer notification clear / read-all times, and
+  // the fixed-schedule confirmation on monthly plans.
+  'ALTER TABLE users ADD COLUMN notifications_cleared_at DATETIME NULL',
+  'ALTER TABLE users ADD COLUMN notifications_read_at DATETIME NULL',
+  'ALTER TABLE subscriptions ADD COLUMN schedule_accepted_at DATETIME NULL',
   // Leads: optional follow-up time ("call me tomorrow at 5 pm")
   'ALTER TABLE leads ADD COLUMN follow_up_time TIME NULL',
   // Leads: name of the panel user who last acted on the lead (shown in the panel)

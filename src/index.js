@@ -220,6 +220,10 @@ sequelize.authenticate()
         console.log('[plans] legacy plans retired:', JSON.stringify(r));
       }
     } catch (e) { console.error('[plans] legacy plan retirement failed (continuing):', e.message); }
+    // Keep the monthly plan card ("15 to 300 plants · from ₹…") in step with
+    // the matrix, incl. its new-plan minimum (22 Dec change list). Idempotent.
+    try { await require('./services/monthlyPlans.service').syncMatrixPlanCard(); }
+    catch (e) { console.error('[plans] plan card sync failed (continuing):', e.message); }
   })
   .then(() => {
     require('./services/cron.service');

@@ -48,6 +48,7 @@ const isRenewable = (sub) => sub && sub.status === 'active' && sub.auto_renew &&
 async function buildNextQuote(sub, periodStart) {
   const snap = sub.plan_snapshot || {};
   const base = {
+    renewal: true, // existing plans below the new-plan minimum keep renewing
     plants: snap.plants || sub.plant_count,
     visits: snap.visits || sub.visits_total,
     weekdays: sub.preferred_weekdays,

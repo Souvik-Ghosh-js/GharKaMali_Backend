@@ -310,12 +310,36 @@ exports.getNotifications = async (req, res) => {
       ]
     };
 
+    // "Clear all" hides everything up to that time; "Mark all read" marks
+    // shared broadcast rows read for THIS customer only (22 Dec change list).
+    const me = await User.findByPk(req.user.id, { attributes: ['notifications_cleared_at', 'notifications_read_at'] });
+    const clearedAt = me?.notifications_cleared_at || null;
+    const readAt = me?.notifications_read_at || null;
     const notifs = await Notification.findAll({
-      where,
+      where: clearedAt ? { [Op.and]: [where, { created_at: { [Op.gt]: clearedAt } }] } : where,
       order: [['created_at', 'DESC']],
       limit: 30
     });
-    res.json({ success: true, data: notifs });
+    const data = notifs.map((n) => {
+      const j = n.toJSON();
+      const at = j.createdAt || j.created_at;
+      if (!j.user_id && readAt && at && new Date(at) <= new Date(readAt)) j.is_read = true;
+      return j;
+    });
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// DELETE /notifications — "Clear all" for the signed-in user. Broadcast rows
+// are shared, so nothing is deleted: the list hides everything older than now.
+exports.clearNotifications = async (req, res) => {
+  try {
+    const now = new Date();
+    await User.update({ notifications_cleared_at: now, notifications_read_at: now }, { where: { id: req.user.id } });
+    await Notification.update({ is_read: true, read_at: now }, { where: { user_id: req.user.id, is_read: false } });
+    res.json({ success: true, message: 'Notifications cleared' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

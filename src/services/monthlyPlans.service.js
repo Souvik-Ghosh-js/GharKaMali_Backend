@@ -23,6 +23,9 @@ const DEFAULT_MATRIX = {
   version: 1,
   weekend_surcharge: 100,          // ₹ per scheduled Saturday/Sunday visit
   gst_rate: 0.18,
+  // Smallest plant tier NEW plans can choose (22 Dec change list). Smaller
+  // tiers stay in the matrix so existing plans keep renewing at their price.
+  min_new_plants: 15,
   tiers: [
     { plants: 10,  compost_kg: 3,  prices: { 3: 1199, 4: 1299 } },
     { plants: 15,  compost_kg: 5,  prices: { 3: 1499, 4: 1899 } },
@@ -52,6 +55,9 @@ function validateMatrix(m) {
   if (!Number.isFinite(m.gst_rate) || m.gst_rate < 0 || m.gst_rate > 1) errors.push('gst_rate must be between 0 and 1');
   if (!Array.isArray(m.tiers) || !m.tiers.length) errors.push('tiers must be a non-empty list');
   else {
+    if (!m.tiers.some((t) => t.plants === m.min_new_plants)) {
+      errors.push('"New plans start at" must be one of the tier plant counts');
+    }
     const seen = new Set();
     for (const t of m.tiers) {
       if (!Number.isFinite(t.plants) || t.plants <= 0) { errors.push('every tier needs a positive plant count'); continue; }
@@ -83,7 +89,16 @@ function normalizeMatrix(raw) {
         })).sort((a, b) => a.plants - b.plants)
       : DEFAULT_MATRIX.tiers,
   };
+  m.min_new_plants = Number(raw?.min_new_plants ?? DEFAULT_MATRIX.min_new_plants);
   return m;
+}
+
+// The minimum actually applied: the configured value, or the next tier up if
+// that size was removed, or the smallest tier.
+function minNewPlants(m) {
+  const sizes = m.tiers.map((t) => t.plants).sort((a, b) => a - b);
+  const want = Number(m.min_new_plants) || sizes[0];
+  return sizes.find((n) => n >= want) ?? sizes[0];
 }
 
 async function getMatrix() {
@@ -220,8 +235,13 @@ async function visitTimeOptions(plants) {
 async function quote({
   plants, visits, weekdays, start_date, coupon_code, date_overrides,
   geofence_id, zone_id, service_latitude, service_longitude, preferred_time,
+  renewal = false, // true only from the renewal job: smaller legacy tiers allowed
 }) {
   const m = await getMatrix();
+  const min = minNewPlants(m);
+  if (!renewal && Number(plants) < min) {
+    const e = new Error(`Monthly plans start at ${min} plants.`); e.status = 400; e.code = 'BELOW_MIN_PLANTS'; throw e;
+  }
   const tier = m.tiers.find((t) => t.plants === Number(plants));
   if (!tier) { const e = new Error('Please choose one of the offered plant quantities'); e.status = 400; throw e; }
   const base = Number(tier.prices[Number(visits)]);
@@ -324,10 +344,13 @@ async function ensureMatrixPlan() {
 async function syncMatrixPlanCard() {
   const m = await getMatrix();
   const plan = await ensureMatrixPlan();
-  const prices = m.tiers.flatMap((t) => Object.values(t.prices).map(Number)).filter((n) => n > 0);
-  const plantsMin = Math.min(...m.tiers.map((t) => t.plants));
-  const plantsMax = Math.max(...m.tiers.map((t) => t.plants));
-  const visitOpts = [...new Set(m.tiers.flatMap((t) => Object.keys(t.prices).map(Number)))].sort((a, b) => a - b);
+  // The card shows what NEW customers can buy (tiers from min_new_plants up).
+  const min = minNewPlants(m);
+  const offered = m.tiers.filter((t) => t.plants >= min);
+  const prices = offered.flatMap((t) => Object.values(t.prices).map(Number)).filter((n) => n > 0);
+  const plantsMin = Math.min(...offered.map((t) => t.plants));
+  const plantsMax = Math.max(...offered.map((t) => t.plants));
+  const visitOpts = [...new Set(offered.flatMap((t) => Object.keys(t.prices).map(Number)))].sort((a, b) => a - b);
   await plan.update({
     name: 'Monthly Plant Care',
     tagline: 'Build your own plan — your plants, your visits, your days',
@@ -437,7 +460,36 @@ async function scheduleSubscriptionVisits(subscriptionId) {
   return { created };
 }
 
+
+// "Plan confirmed" message with the fixed schedule (22 Dec change list): the
+// visit dates and time from the plan's scheduled visits + the fixed-schedule
+// wording. Best-effort; never throws.
+const FIXED_SCHEDULE_TEXT = "Your visit dates and time are fixed for this plan. Once you pay, they can't be changed or moved. Please choose days when someone will be home. If a visit is missed because no one is home, it isn't carried over.";
+
+async function notifyPlanSchedule(subscriptionId) {
+  try {
+    const { Subscription, Booking } = require('../models');
+    const sub = await Subscription.findByPk(subscriptionId);
+    if (!sub) return;
+    const visits = await Booking.findAll({
+      where: { subscription_id: sub.id }, attributes: ['scheduled_date', 'scheduled_time'],
+      order: [['scheduled_date', 'ASC']], limit: 12,
+    });
+    const fmt = (d) => new Date(`${String(d).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const dates = visits.map((v) => fmt(v.scheduled_date));
+    const time = visits[0]?.scheduled_time ? String(visits[0].scheduled_time).slice(0, 5) : null;
+    const schedule = dates.length ? `Visits: ${dates.join(', ')}${time ? ` at ${time}` : ''}. ` : '';
+    await require('./notification.service').notifyUser(sub.customer_id, {
+      title: '🎉 Monthly Plan Activated',
+      body: `${schedule}${FIXED_SCHEDULE_TEXT}`,
+      type: 'success',
+      data: { subscription_id: sub.id, visit_dates: visits.map((v) => String(v.scheduled_date).slice(0, 10)), visit_time: time },
+    });
+  } catch (e) { console.error('[monthlyPlans] plan schedule notify failed:', e.message); }
+}
+
 module.exports = {
-  DEFAULT_MATRIX, getMatrix, saveMatrix, quote, visitTimeOptions, generateVisitDates, periodEnd,
+  DEFAULT_MATRIX, getMatrix, saveMatrix, quote, minNewPlants, visitTimeOptions, generateVisitDates, periodEnd,
   ensureMatrixPlan, syncMatrixPlanCard, retireLegacyPlans, scheduleSubscriptionVisits, MATRIX_KEY,
+  notifyPlanSchedule, FIXED_SCHEDULE_TEXT,
 };

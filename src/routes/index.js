@@ -624,6 +624,7 @@ router.get('/zones', adminCtrl.getZones);
 // ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
 router.get('/notifications', authenticate, contentCtrl.getNotifications);
 router.put('/notifications/:id/read', authenticate, contentCtrl.markNotificationRead);
+router.delete('/notifications', authenticate, contentCtrl.clearNotifications);
 
 // ── SUPERVISOR ────────────────────────────────────────────────────────────────
 const supervisorCtrl = require('../controllers/supervisor.controller');
@@ -2744,7 +2745,10 @@ router.patch('/subscriptions/:id/resume', authenticate, authorize('customer'), a
 router.put('/notifications/read-all', authenticate, async (req, res) => {
   try {
     const { Notification } = require('../models');
-    await Notification.update({ is_read: true, read_at: new Date() }, { where: { user_id: req.user.id, is_read: false } });
+    const now = new Date();
+    await Notification.update({ is_read: true, read_at: now }, { where: { user_id: req.user.id, is_read: false } });
+    // Broadcast rows are shared: remember the time instead (read in getNotifications).
+    await require('../models').User.update({ notifications_read_at: now }, { where: { id: req.user.id } });
     res.json({ success: true, message: 'All notifications marked as read' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

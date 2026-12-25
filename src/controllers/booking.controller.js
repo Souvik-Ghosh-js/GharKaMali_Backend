@@ -640,7 +640,8 @@ exports.getMyBookings = async (req, res) => {
 
     // "Already tipped" across sessions: tip_status / tip_amount per visit.
     const tips = await require('./tip.controller').tipStatusForBookings(rows.map((b) => b.id));
-    const bookings = rows.map((b) => ({ ...b.toJSON(), ...tips[b.id] }));
+    // reschedulable: monthly plan visits are on fixed dates (22 Dec change list).
+    const bookings = rows.map((b) => ({ ...b.toJSON(), ...tips[b.id], reschedulable: !b.subscription_id }));
     res.json({ success: true, data: { bookings, total: count, page: parseInt(page), pages: Math.ceil(count / limit) } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -709,6 +710,7 @@ exports.getBookingDetail = async (req, res) => {
       await extrasSvc.expireStale({ bookingId: booking.id });
       Object.assign(data, await extrasSvc.detailFields(booking, { all: access === 'staff' }));
     } catch (e) { console.error('[extras] booking detail fields failed:', e.message); }
+    data.reschedulable = !booking.subscription_id; // plan visits are on fixed dates
     res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
