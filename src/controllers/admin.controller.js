@@ -509,7 +509,8 @@ exports.getZoneOrders = async (req, res) => {
 exports.getGardeners = async (req, res) => {
   try {
     const { page = 1, limit = 20, status, city, search } = req.query;
-    const where = { role: 'gardener', ...dateRangeWhere(req.query) };
+    // Deleted gardeners kept only for paid history have their phone moved to X<id>_…; hide them.
+    const where = { role: 'gardener', phone: { [Op.notLike]: 'X%' }, ...dateRangeWhere(req.query) };
     if (status === 'pending') where.is_approved = false;
     else if (status === 'active') { where.is_approved = true; where.is_active = true; }
     else if (status === 'inactive') where.is_active = false;
@@ -576,61 +577,102 @@ exports.rejectGardener = async (req, res) => {
   }
 };
 
+// ── DELETE GARDENER (with their orders) ─────────────────────────────────────
+// Ruled 25 Dec 2026: deleting a gardener also deletes their UNPAID bookings;
+// PAID ones are kept (money + GST invoices intact):
+//   • unpaid bookings (not paid, not a monthly-plan visit) → deleted with
+//     everything attached (logs, offers, photos, add-ons, pending payments …)
+//   • paid upcoming bookings → back to unassigned for ops to reassign
+//   • paid finished bookings → kept; the gardener's name/phone are wiped
+// The gardener is then deleted outright, or — when paid history, payouts,
+// rewards or tips still point at them — deactivated and anonymised.
+const CLOSED_STATUSES = ['completed', 'cancelled', 'failed', 'customer_no_show'];
+// Children of a booking, deleted before it (order matters for nested ones).
+const BOOKING_CHILDREN = [
+  'VisitReportAudit', 'VisitReport', 'RatingAppeal', 'Review', 'VisitChecklistResponse', 'VisitChecklistVersion',
+  'VisitMaterial', 'VisitPhoto', 'PlantHealthReport', 'BookingAddOn', 'BookingExtra', 'BookingProduct',
+  'BookingTimeAddon', 'BookingTracking', 'BookingLog', 'DispatchOffer', 'ContactAttempt', 'GardenerNoShow',
+  'SLABreach', 'Escalation', 'OpsTask', 'Complaint', 'CustomerRequest', 'Tip', 'RewardPenalty', 'Payment',
+];
+// Kept records that only point at the booking: unlinked instead of deleted.
+const BOOKING_LINKS_TO_CLEAR = ['ManualInvoice', 'ServiceLead'];
+// Anything here still pointing at the gardener means they can't be hard-deleted.
+const GARDENER_HISTORY = ['Booking', 'WithdrawalRequest', 'RewardPenalty', 'Tip', 'TipPayout', 'GardenerEarning', 'GardenerStatement', 'GardenerFeeLedger'];
+
 exports.deleteGardener = async (req, res) => {
   try {
-    const { GardenerProfile, GardenerZone } = require('../models');
-    const user = await User.findOne({ where: { id: req.params.id, role: 'gardener' } });
+    const M = require('../models');
+    const gid = parseInt(req.params.id, 10);
+    const user = await User.findOne({ where: { id: gid, role: 'gardener' } });
     if (!user) return res.status(404).json({ success: false, message: 'Gardener not found' });
-
-    // Safety check: block deletion if gardener has active/pending bookings
-    const activeBookings = await Booking.count({
-      where: { gardener_id: req.params.id, status: { [Op.in]: ['pending', 'assigned', 'in_progress'] } }
-    });
-    if (activeBookings > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot delete gardener with ${activeBookings} active/pending booking(s). Reassign or cancel them first.`
-      });
-    }
     // Outstanding company tools block deletion unless forced with a reason.
     if (!await require('./asset.controller').guardDeactivation(req, res, user.id)) return;
 
-    // A gardener with ANY history (completed bookings, payouts, rewards, tips)
-    // is referenced by financial/legal records — invoices carry their name and
-    // the DB (correctly) blocks a hard delete. For those we DEACTIVATE +
-    // ANONYMIZE instead: they vanish from availability/assignment and their
-    // phone is freed for re-registration, while history stays intact.
-    const { WithdrawalRequest, RewardPenalty, Tip } = require('../models');
-    const [historyBookings, withdrawals, rewards, tips] = await Promise.all([
-      Booking.count({ where: { gardener_id: req.params.id } }),
-      WithdrawalRequest.count({ where: { gardener_id: req.params.id } }),
-      RewardPenalty.count({ where: { gardener_id: req.params.id } }),
-      Tip.count({ where: { gardener_id: req.params.id } }),
-    ]);
-    const hasHistory = historyBookings + withdrawals + rewards + tips > 0;
+    const bookings = await Booking.findAll({
+      where: { gardener_id: gid },
+      attributes: ['id', 'status', 'payment_status', 'subscription_id', 'booking_type'],
+    });
+    const isPaid = (b) => b.payment_status === 'paid' || !!b.subscription_id || b.booking_type === 'subscription';
+    const unpaidIds = bookings.filter((b) => !isPaid(b)).map((b) => b.id);
+    const reopenIds = bookings.filter((b) => isPaid(b) && !CLOSED_STATUSES.includes(b.status)).map((b) => b.id);
+    const keptFinished = bookings.filter((b) => isPaid(b) && CLOSED_STATUSES.includes(b.status)).length;
 
-    // Always detach from zones so they stop appearing in availability.
-    await GardenerZone.destroy({ where: { gardener_id: req.params.id } });
+    await M.sequelize.transaction(async (t) => {
+      if (unpaidIds.length) {
+        for (const name of BOOKING_LINKS_TO_CLEAR) {
+          if (M[name]?.rawAttributes?.booking_id) await M[name].update({ booking_id: null }, { where: { booking_id: unpaidIds }, transaction: t });
+        }
+        for (const name of BOOKING_CHILDREN) {
+          if (M[name]?.rawAttributes?.booking_id) await M[name].destroy({ where: { booking_id: unpaidIds }, transaction: t });
+        }
+        await Booking.destroy({ where: { id: unpaidIds }, transaction: t });
+      }
+      if (reopenIds.length) {
+        await Booking.update({ gardener_id: null, status: 'pending', dispatch_state: 'unassigned' }, { where: { id: reopenIds }, transaction: t });
+        if (M.DispatchOffer) await M.DispatchOffer.destroy({ where: { booking_id: reopenIds, gardener_id: gid }, transaction: t });
+      }
+      await GardenerZone.destroy({ where: { gardener_id: gid }, transaction: t });
+    });
 
-    if (hasHistory) {
-      const anonPhone = `X${user.id}_${user.phone || ''}`.slice(0, 15); // frees the real number, stays unique & auditable
+    const summary = [
+      unpaidIds.length ? `${unpaidIds.length} unpaid booking(s) deleted` : null,
+      reopenIds.length ? `${reopenIds.length} paid upcoming booking(s) moved back to unassigned` : null,
+      keptFinished ? `${keptFinished} paid finished booking(s) kept` : null,
+    ].filter(Boolean).join('; ');
+
+    // Anything still pointing at the gardener → deactivate + anonymise.
+    let history = 0;
+    for (const name of GARDENER_HISTORY) {
+      if (M[name]?.rawAttributes?.gardener_id) history += await M[name].count({ where: { gardener_id: gid } }).catch(() => 0);
+    }
+    const anonymise = async () => {
       await user.update({
-        is_active: false, is_approved: false, fcm_token: null,
-        phone: anonPhone, email: null,
+        name: `Deleted gardener #${user.id}`, is_active: false, is_approved: false, fcm_token: null,
+        phone: `X${user.id}_${user.phone || ''}`.slice(0, 15), email: null,
       });
-      await GardenerProfile.update({ is_available: false }, { where: { user_id: req.params.id } });
+      await GardenerProfile.update({ is_available: false }, { where: { user_id: gid } });
+    };
+    if (history) {
+      await anonymise();
       return res.json({
-        success: true,
-        deactivated: true,
-        message: `"${user.name}" had ${historyBookings} booking(s) and payout history, so the profile was deactivated and removed from service instead of deleted — their name stays on past invoices and records. The phone number is now free for re-registration.`,
+        success: true, deactivated: true,
+        message: `Gardener removed${summary ? ` (${summary})` : ''}. Paid records still refer to them, so the profile was deactivated and anonymised instead of erased. The phone number is free again.`,
       });
     }
-
-    // No history at all — safe to remove completely.
-    await GardenerProfile.destroy({ where: { user_id: req.params.id } });
-    await user.destroy();
-
-    res.json({ success: true, message: `Gardener "${user.name}" has been permanently deleted.` });
+    try {
+      await M.sequelize.transaction(async (t) => {
+        for (const name of ['Attendance', 'GardenerConsent', 'LeaveRequest', 'ModelSwitchRequest', 'RatingWarning', 'AssetRequest']) {
+          if (M[name]?.rawAttributes?.gardener_id) await M[name].destroy({ where: { gardener_id: gid }, transaction: t });
+        }
+        await GardenerProfile.destroy({ where: { user_id: gid }, transaction: t });
+        await user.destroy({ transaction: t });
+      });
+    } catch (e) {
+      // Referenced somewhere not listed (FK) — fall back to anonymising.
+      await anonymise();
+      return res.json({ success: true, deactivated: true, message: `Gardener removed${summary ? ` (${summary})` : ''}; deactivated and anonymised because other records still refer to them.` });
+    }
+    res.json({ success: true, message: `Gardener "${user.name}" permanently deleted${summary ? ` (${summary})` : ''}.` });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
