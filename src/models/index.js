@@ -746,7 +746,8 @@ const Booking = sequelize.define('Booking', {
   // Wave dispatch engine. NULL = never dispatched (admin/preferred/subscription
   // bookings). queued = waiting for working hours; offering = offers out;
   // assigned = a gardener accepted; manual = ops assigned by hand while offers
-  // were out; unassigned = all waves exhausted, ops escalation.
+  // were out; unassigned = all waves exhausted, or a site visit parked for
+  // manual ops assignment (never auto-dispatched).
   dispatch_state: { type: DataTypes.ENUM('queued', 'offering', 'assigned', 'manual', 'unassigned') },
   dispatch_started_at: { type: DataTypes.DATE },
   dispatch_alerted_at: { type: DataTypes.DATE },       // ops "taking too long" alert sent

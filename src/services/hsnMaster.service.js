@@ -25,7 +25,7 @@ const DEFAULT_ROWS = [
     applies_to: 'service:default,line:surcharge,line:addon' },
   { code: '998328', kind: 'service', gst_rate: 18, unit: 'Service', sort_order: 20,
     description: 'Landscape Design Consultancy',
-    applies_to: 'service:landscape-design,service:balcony-garden-setup,service:terrace-garden-setup,service:kitchen-garden-setup,service:vertical-garden,invoice:makeover' },
+    applies_to: 'service:landscape-design,service:balcony-garden-setup,service:terrace-garden-setup,service:kitchen-garden-setup,service:vertical-garden,service:site-visit,invoice:makeover' },
   { code: '31010099', kind: 'goods', gst_rate: 0, unit: 'Pack', sort_order: 30,
     description: 'Vermicompost / organic manure (unbranded)',
     applies_to: 'goods:vermicompost', keywords: 'vermicompost,compost,manure,organic fertilizer' },

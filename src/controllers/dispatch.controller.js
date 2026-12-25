@@ -70,7 +70,7 @@ exports.monitor = async (req, res) => {
         ]
       },
       attributes: ['id', 'booking_number', 'scheduled_date', 'scheduled_time', 'status', 'service_address',
-        'plant_count', 'total_amount', 'dispatch_state', 'dispatch_started_at', 'dispatch_alerted_at', 'dispatch_alerts', 'gardener_id', 'booking_type'],
+        'plant_count', 'total_amount', 'dispatch_state', 'dispatch_started_at', 'dispatch_alerted_at', 'dispatch_alerts', 'gardener_id', 'booking_type', 'service_type'],
       include: [
         { model: User, as: 'customer', attributes: ['id', 'name', 'phone'] },
         { model: User, as: 'gardener', attributes: ['id', 'name', 'phone'] },
@@ -94,6 +94,9 @@ exports.restart = async (req, res) => {
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
     if (booking.status !== 'pending' || booking.gardener_id) {
       return res.status(400).json({ success: false, message: 'Only unassigned pending bookings can be re-dispatched' });
+    }
+    if (booking.service_type === 'site-visit') {
+      return res.status(400).json({ success: false, message: 'Site visits are assigned manually — use Reassign' });
     }
     await dispatchService.revokeOpenOffers(booking.id);
     const round = ((await DispatchOffer.max('round', { where: { booking_id: booking.id } })) || 0) + 1;
