@@ -3705,3 +3705,47 @@ router.post('/admin/push/test', authenticate, authorize('admin'), async (req, re
     res.json({ success: true, message: `Test push sent to ${user.name || phone} (${user.role})` });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
+
+// ── Sent notifications: list + delete (24 Dec 2026) ───────────────────────────
+// GET  /admin/notifications/recent?scope=broadcast|all&limit=50
+//      broadcast = one shared row that every matching user sees (admin
+//      broadcasts, zone alerts); all = also personal notifications.
+// POST /admin/notifications/delete { ids:[...] }
+//      Removes the rows, so they vanish from every app/website inbox. A push
+//      already delivered to a phone cannot be recalled.
+router.get('/admin/notifications/recent', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { Notification, User, Geofence } = require('../models');
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const where = req.query.scope === 'all' ? {} : { user_id: null };
+    const rows = await Notification.findAll({
+      where, order: [['created_at', 'DESC'], ['id', 'DESC']], limit,
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'phone', 'role'], required: false }],
+    });
+    const zoneIds = [...new Set(rows.map((r) => r.geofence_id).filter(Boolean))];
+    const zones = zoneIds.length ? await Geofence.findAll({ where: { id: zoneIds }, attributes: ['id', 'name'] }) : [];
+    const zoneName = new Map(zones.map((z) => [z.id, z.name]));
+    const roleLabel = { customer: 'All customers', gardener: 'All gardeners', all: 'Everyone', admin: 'Admins' };
+    res.json({
+      success: true,
+      data: rows.map((r) => ({
+        id: r.id, title: r.title, body: r.body, type: r.type, created_at: r.created_at,
+        broadcast: !r.user_id,
+        audience: r.user_id
+          ? `${r.user?.name || 'User'} (${r.user?.role || '?'}${r.user?.phone ? `, ${r.user.phone}` : ''})`
+          : `${roleLabel[r.target_role] || r.target_role || 'Everyone'}${r.geofence_id ? ` in ${zoneName.get(r.geofence_id) || `zone #${r.geofence_id}`}` : ''}`,
+      })),
+    });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+router.post('/admin/notifications/delete', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { Notification } = require('../models');
+    const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map((x) => parseInt(x, 10)).filter((x) => x > 0))];
+    if (!ids.length) return res.status(400).json({ success: false, message: 'Pick at least one notification' });
+    if (ids.length > 200) return res.status(400).json({ success: false, message: 'At most 200 at a time' });
+    const deleted = await Notification.destroy({ where: { id: ids } });
+    console.log(`[notifications] admin #${req.user.id} deleted ${deleted}: ${ids.join(',')}`);
+    res.json({ success: true, message: `Deleted ${deleted} notification${deleted === 1 ? '' : 's'}`, data: { deleted } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
