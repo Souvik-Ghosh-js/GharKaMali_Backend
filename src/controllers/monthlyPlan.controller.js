@@ -49,10 +49,12 @@ exports.subscribe = async (req, res) => {
     const {
       plants, visits, weekdays, start_date, coupon_code, date_overrides,
       zone_id, geofence_id,
-      service_address, service_latitude, service_longitude,
+      service_latitude, service_longitude,
       flat_no, building, area, landmark, city, state, pincode,
       payment_method, auto_renew, preferred_time,
     } = req.body || {};
+    // Never store the app's "Saved Address" placeholder as the plan address.
+    const service_address = await require('../utils/serviceAddress').resolveServiceAddress(req.user.id, req.body || {});
 
     // Online checkout (Razorpay, optionally split with wallet) or straight from
     // the wallet. Nothing else may activate a plan.

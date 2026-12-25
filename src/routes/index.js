@@ -706,10 +706,9 @@ const manualInvoiceCtrl = require('../controllers/manualInvoice.controller');
 router.post('/admin/manual-invoice', authenticate, authorize('admin'), manualInvoiceCtrl.createManualInvoice);
 router.get('/admin/manual-invoices', authenticate, authorize('admin'), manualInvoiceCtrl.listManualInvoices);
 router.get('/admin/manual-invoices/:id/invoice', authenticate, authorize('admin'), invoiceHandler('manual'));
-// Invoices are never deleted: DELETE now VOIDS (reason required, number kept,
-// excluded from totals). POST …/void is the explicit form of the same action.
-router.delete('/admin/manual-invoices/:id', authenticate, authorize('admin'), manualInvoiceCtrl.voidManualInvoice);
-router.post('/admin/manual-invoices/:id/void', authenticate, authorize('admin'), manualInvoiceCtrl.voidManualInvoice);
+// DELETE removes the invoice and its GKM number (restored 25 Dec 2026; void
+// was switched off). Deleting the latest invoice frees its number.
+router.delete('/admin/manual-invoices/:id', authenticate, authorize('admin'), manualInvoiceCtrl.deleteManualInvoice);
 router.patch('/admin/manual-invoices/:id', authenticate, authorize('admin'), manualInvoiceCtrl.updateManualInvoice);
 
 // ── CUSTOMER-FACING INVOICES ────────────────────────────────────────────────────

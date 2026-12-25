@@ -259,6 +259,9 @@ exports.createBooking = async (req, res) => {
       }
     }
 
+    // Never store the app's "Saved Address" placeholder as the booking address.
+    service_address = await require('../utils/serviceAddress').resolveServiceAddress(req.user.id, req.body);
+
     // Auto-save address to user profile
     const addressCtrl = require('./address.controller');
     await addressCtrl.smartSaveAddress(req.user.id, {
