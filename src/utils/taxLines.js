@@ -36,9 +36,15 @@ function priceLines(lines, discount = 0) {
     disc[i] += take; left -= take;
   }
   return lines.map((l, i) => {
-    const taxable = gross[i] - disc[i];
+    const afterDiscount = gross[i] - disc[i];
     const rate = Number(l.gst_rate) || 0;
-    const gst = Math.round((taxable * rate) / 100);
+    const taxInclusive = l.tax_inclusive === true;
+    const taxable = taxInclusive
+      ? Math.round((afterDiscount * 100) / (100 + rate))
+      : afterDiscount;
+    const gst = taxInclusive
+      ? afterDiscount - taxable
+      : Math.round((taxable * rate) / 100);
     return {
       ...l,
       gross: gross[i] / 100,

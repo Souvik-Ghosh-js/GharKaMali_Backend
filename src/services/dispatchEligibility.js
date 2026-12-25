@@ -14,8 +14,8 @@
 //   • in area: straight-line distance ≤ radius from live location (< 15 min
 //     old) else the home pin; zone roster when either side has no coordinates
 //
-// Visit duration = the zone's visit_minutes (the same figure the gardener-app
-// timer counts down) + any time add-ons on the booking.
+// Visit duration uses the fixed 45-minute supervisor window for site visits;
+// other visits use the plant-count/zone duration + any booking time add-ons.
 const { Op } = require('sequelize');
 const { User, GardenerProfile, GardenerZone, Booking, DispatchOffer, LeaveRequest, Geofence } = require('../models');
 
@@ -68,7 +68,9 @@ async function jobWindow(b) {
   const { visitMinutesFor, MAX_VISIT_MINUTES } = require('../config/visitDuration');
   const start = toMin(b.scheduled_time) ?? toMin('09:00');
   const plants = (parseInt(b.plant_count) || 0) + (parseInt(b.extra_plants) || 0);
-  const base = plants > 0 ? visitMinutesFor(plants) : await zoneVisitMinutes(b.geofence_id || b.zone_id);
+  const base = b.service_type === 'site-visit'
+    ? 45
+    : plants > 0 ? visitMinutesFor(plants) : await zoneVisitMinutes(b.geofence_id || b.zone_id);
   const dur = Math.min(MAX_VISIT_MINUTES, base + (parseInt(b.extra_time_minutes) || 0));
   const c = coords(b.service_latitude, b.service_longitude);
   return { start, end: start + dur, duration: dur, lat: c?.lat ?? null, lng: c?.lng ?? null };
@@ -92,7 +94,7 @@ async function loadDayContext(date, gardenerIds, { excludeBookingId = null, with
 
   const jobs = await Booking.findAll({
     where: { gardener_id: { [Op.in]: gardenerIds }, scheduled_date: date, status: { [Op.in]: CAPACITY_STATUSES }, ...notSelf },
-    attributes: ['id', 'gardener_id', 'status', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+    attributes: ['id', 'gardener_id', 'status', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'service_type', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
     transaction,
   });
   for (const j of jobs) {
@@ -107,7 +109,7 @@ async function loadDayContext(date, gardenerIds, { excludeBookingId = null, with
       include: [{
         model: Booking, as: 'booking', required: true,
         where: { scheduled_date: date, status: 'pending', gardener_id: null, ...notSelf },
-        attributes: ['id', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+        attributes: ['id', 'scheduled_date', 'scheduled_time', 'geofence_id', 'zone_id', 'service_type', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
       }],
       transaction,
     });
@@ -244,7 +246,11 @@ async function checkGardener(gardenerId, booking, cfg, mode = 'accept', { transa
 const requireFreeGardener = (cfg) => Number(cfg?.dispatch?.require_free_gardener) === 1;
 
 async function slotOpen(booking, cfg) {
+<<<<<<< Updated upstream
   if (!requireFreeGardener(cfg)) return { open: true, free: null, competing: 0, unchecked: true };
+=======
+  if (booking.service_type === 'site-visit') return { open: true, free: 1, competing: 0 };
+>>>>>>> Stashed changes
   const { list, win } = await eligibleGardeners(booking, cfg, { radiusKm: cfg.dispatch.radius_km, mode: 'plan' });
   if (!list.length) return { open: false, free: 0, competing: 0 };
   const gid = booking.geofence_id || booking.zone_id;
@@ -255,8 +261,9 @@ async function slotOpen(booking, cfg) {
       ...(gid ? { geofence_id: gid } : {}),
       [Op.or]: [{ payment_status: 'paid' }, { booking_type: 'subscription' }],
       dispatch_state: { [Op.or]: [null, { [Op.ne]: 'unassigned' }] },
+      [Op.and]: [{ [Op.or]: [{ service_type: null }, { service_type: { [Op.ne]: 'site-visit' } }] }],
     },
-    attributes: ['id', 'scheduled_time', 'geofence_id', 'zone_id', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
+    attributes: ['id', 'scheduled_time', 'geofence_id', 'zone_id', 'service_type', 'extra_time_minutes', 'plant_count', 'extra_plants', 'service_latitude', 'service_longitude'],
   });
   let competing = 0;
   for (const r of competingRows) {

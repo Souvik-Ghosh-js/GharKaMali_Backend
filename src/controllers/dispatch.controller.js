@@ -70,7 +70,8 @@ exports.monitor = async (req, res) => {
         ]
       },
       attributes: ['id', 'booking_number', 'scheduled_date', 'scheduled_time', 'status', 'service_address',
-        'plant_count', 'total_amount', 'dispatch_state', 'dispatch_started_at', 'dispatch_alerted_at', 'dispatch_alerts', 'gardener_id', 'booking_type'],
+        'plant_count', 'total_amount', 'dispatch_state', 'dispatch_started_at', 'dispatch_alerted_at', 'dispatch_alerts',
+        'gardener_id', 'booking_type', 'service_type', 'customer_notes'],
       include: [
         { model: User, as: 'customer', attributes: ['id', 'name', 'phone'] },
         { model: User, as: 'gardener', attributes: ['id', 'name', 'phone'] },
@@ -92,6 +93,9 @@ exports.restart = async (req, res) => {
   try {
     const booking = await Booking.findByPk(req.params.bookingId);
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
+    if (booking.service_type === 'site-visit') {
+      return res.status(400).json({ success: false, message: 'Supervisor site visits must be assigned manually by ops.' });
+    }
     if (booking.status !== 'pending' || booking.gardener_id) {
       return res.status(400).json({ success: false, message: 'Only unassigned pending bookings can be re-dispatched' });
     }
